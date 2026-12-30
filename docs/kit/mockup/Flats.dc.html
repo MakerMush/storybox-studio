@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flats designer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F1E3;font-family:'DM Sans',system-ui,sans-serif;color:#1E2B24}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;color:#1E2B24}
+p{margin:0}
+.card{background:#FFFDF6;border:1px solid #D9D2B8;border-radius:16px;padding:18px;box-sizing:border-box}
+.lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#55625A;font-weight:700}
+.muted{color:#55625A;font-size:14px;line-height:1.45}
+.btn{font:inherit;font-weight:700;border-radius:999px;border:2px solid #1E2B24;background:transparent;color:#1E2B24;padding:0 20px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{min-height:40px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.chip{font:inherit;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;min-height:44px;border-radius:12px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:pointer;text-align:left;box-sizing:border-box}
+.chip.on{border-color:var(--accent);background:#E3F0E6;box-shadow:inset 0 0 0 1px var(--accent)}
+.chip small{display:block;color:#55625A;font-size:12px}
+.tab{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #1E2B24;background:transparent;color:#1E2B24;cursor:pointer}
+.tab.on{background:#1E2B24;color:#fff}
+.stn{font:inherit;display:flex;flex-direction:row;align-items:stretch;gap:6px;width:100%;padding:6px;border-radius:14px;border:2px solid #D9D2B8;background:#FFFDF6;color:#1E2B24;box-sizing:border-box}
+.stn.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#F1F8F2}
+.stnmain{font:inherit;display:flex;flex-direction:column;gap:8px;flex:1 1 0;min-width:0;text-align:left;padding:6px;border:0;background:transparent;color:inherit;cursor:pointer}
+.mini{font:inherit;font-size:13px;font-weight:700;min-height:40px;min-width:64px;border-radius:10px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:pointer}
+.mini.on{background:#1E2B24;border-color:#1E2B24;color:#fff}
+.stn small{color:#55625A;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.s-done{background:#2C6B4B;color:#fff}
+.s-prog{background:#F0C85A;color:#1E2B24}
+.s-none{background:transparent;color:#55625A;border:1.5px dashed #8A9489}
+.field{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:10px;border:2px solid #CFC7A8;background:#fff;color:#1E2B24}
+.sq{width:44px;height:44px;border-radius:12px;border:2px solid #1E2B24;background:#fff;font:inherit;font-size:18px;font-weight:700;color:#1E2B24;cursor:pointer}
+.chk{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:#2C6B4B}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
+
+:focus-visible{outline:3px solid #2F7F86;outline-offset:2px}
+
+.lay{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:2px solid #D9D2B8;background:#FFFDF6;box-sizing:border-box}
+.lay.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#F1F8F2}
+.eye{font:inherit;display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:10px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:pointer;padding:0}
+.eye[aria-pressed=false]{color:#8A9489;background:#F5F1E3}
+.lname{font:inherit;display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;text-align:left;padding:2px 4px;border:0;background:transparent;color:inherit;cursor:pointer;min-height:40px}
+.lname small{color:#55625A;font-size:11px;line-height:1.2}
+.third{font:inherit;font-size:12px;font-weight:700;flex:1 1 0;min-height:36px;border-radius:8px;border:2px solid #CFC7A8;background:#FFFDF6;color:#55625A;cursor:pointer;padding:0 2px}
+.third.on{color:#fff}
+.lhead{font:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:2px 2px;border:0;background:transparent;color:inherit;cursor:pointer;text-align:left}
+.filebtn:focus-within{outline:3px solid #2F7F86;outline-offset:2px}
+.tile{font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 6px;min-height:92px;border-radius:12px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+.tile:hover{border-color:var(--accent)}
+.tile b{font-size:14px}
+.tile small{color:#55625A;font-size:11px;text-align:center;line-height:1.2}
+</style>
+</helmet>
+
+<div id="flats-root" style="--accent: {{accent}}; position: relative; min-height: 1000px; box-sizing: border-box; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 14px; max-width: 1500px; margin: 0 auto">
+
+<!-- HEADER -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="6" fill="#2C6B4B"/><rect x="11" y="11" width="18" height="18" rx="2" fill="#F0C85A"/><path d="M11 29 L20 18 L29 29 Z" fill="#2C6B4B"/></svg>
+<div>
+<p class="lab">Day 2 &middot; Theming &middot; Storybox Studio</p>
+<h1 style="font-size: 28px">Flats designer</h1>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span class="pill {{ savedCls }}">{{ savedLabel }}</span>
+<button type="button" class="btn primary" onClick="{{ save }}">Save this flat to my folder</button>
+</div>
+</div>
+
+<div style="display: flex; gap: 18px; align-items: flex-start">
+
+<!-- LEFT DRAWER: LAYERS + SHAPES -->
+<aside aria-label="Layers and shapes" class="card" style="flex: 0 0 268px; position: sticky; top: 12px; height: calc(100vh - 24px); min-height: 520px; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: hidden">
+<div style="flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px">
+<button type="button" class="lhead" onClick="{{ toggleLayers }}" aria-expanded="{{ layersOpen }}">
+<span style="display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="{{ chevStyle }}"><path d="M4 2 L10 7 L4 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lab">Layers</span></span>
+<span class="muted" style="font-size: 12px">{{ layersNote }}</span>
+</button>
+<sc-if value="{{ layersClosed }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: nowrap; gap: 4px">
+<sc-for list="{{ layerChips }}" as="c" hint-placeholder-count="3"><button type="button" class="{{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" title="{{ c.full }}" style="flex: 1 1 0; min-width: 0; justify-content: center; min-height: 38px; padding: 2px 4px; gap: 5px; font-size: 13px; white-space: nowrap"><span style="{{ c.dot }}"></span>{{ c.name }}<span style="{{ c.warnStyle }}" title="Has parts hanging in the air">!</span></button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ layersOpen }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ stations }}" as="t" hint-placeholder-count="3">
+<div class="{{ t.cls }}" style="{{ t.wrapStyle }}">
+<div style="display: flex; align-items: center; gap: 6px">
+<button type="button" class="eye" onClick="{{ t.toggleVis }}" aria-pressed="{{ t.visOn }}" aria-label="Show or hide this flat in the guest view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 C5 6 9 5 12 5 C15 5 19 6 22 12 C19 18 15 19 12 19 C9 19 5 18 2 12 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M4 20 L20 4" stroke="currentColor" stroke-width="2.6" style="{{ t.slash }}"/></svg></button>
+<button type="button" class="lname" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}"><span style="{{ t.swatch }}"></span><span style="display: flex; flex-direction: column; min-width: 0"><b style="font-size: 15px">{{ t.name }} <span style="{{ t.warnStyle }}" title="Has parts hanging in the air">!</span></b><small>{{ t.note }}</small></span></button>
+<button type="button" class="{{ t.soloCls }}" onClick="{{ t.toggleSolo }}" aria-pressed="{{ t.soloOn }}" aria-label="Show only this flat in the guest view" style="min-width: 48px">Solo</button>
+</div>
+<sc-if value="{{ t.on }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 4px" role="group" aria-label="Which thirds of the box this flat covers">
+<sc-for list="{{ t.thirds }}" as="g" hint-placeholder-count="3"><button type="button" class="{{ g.cls }}" style="{{ g.style }}" onClick="{{ g.tog }}" aria-pressed="{{ g.on }}">{{ g.label }}</button></sc-for>
+</div>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lab" for="dep">Depth</label><span class="muted" style="font-size: 13px">{{ t.depText }}</span></div>
+<input id="dep" type="range" min="1" max="17" step="0.5" value="{{ t.depVal }}" disabled="{{ t.depDisabled }}" onInput="{{ t.setDepth }}">
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<details>
+<summary class="muted" style="cursor: pointer; padding: 8px 0; font-weight: 700">Box settings</summary>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label class="chk" style="min-height: 38px; font-size: 14px"><input type="checkbox" checked="{{ snap }}" onChange="{{ toggleSnap }}"> Lock to the 3 pre-cut stations (4, 9, 14 in)</label>
+<p class="muted" style="font-size: 12px">{{ specNote }}</p>
+<button type="button" class="btn small" onClick="{{ toggleFour }}" disabled="{{ fourDisabled }}">{{ fourLabel }}</button>
+<p class="muted" style="font-size: 12px">{{ fourNote }}</p>
+</div>
+</details>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 150px; min-height: 130px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E5DFC6; padding-top: 8px">
+<div style="display: flex; gap: 4px" role="tablist" aria-label="How to make the shape">
+<sc-for list="{{ methods }}" as="m" hint-placeholder-count="4"><button type="button" class="{{ m.cls }}" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" title="{{ m.title }}" style="flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 4px; font-size: 13px">{{ m.name }}</button></sc-for>
+</div>
+<div style="overflow-y: auto; flex: 1 1 0; min-height: 0; padding: 2px 4px 4px 0">
+
+<sc-if value="{{ isStamp }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="muted" style="font-size: 12px">Drag onto the flat, or tap to drop in the middle. Drag parts anywhere to build bigger shapes.</p>
+<p class="lab">Basic shapes</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+<sc-for list="{{ basicOpts }}" as="a" hint-placeholder-count="3"><button type="button" class="tile" onPointerDown="{{ a.down }}" onClick="{{ a.add }}"><span style="{{ a.thumb }}"></span><b>{{ a.name }}</b><small>{{ a.note }}</small></button></sc-for>
+</div>
+<p class="lab" style="margin-top: 6px">Premade shapes</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+<sc-for list="{{ premadeOpts }}" as="a" hint-placeholder-count="9"><button type="button" class="tile" onPointerDown="{{ a.down }}" onClick="{{ a.add }}"><span style="{{ a.thumb }}"></span><b>{{ a.name }}</b><small>{{ a.note }}</small></button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isTrace }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="muted" style="font-size: 13px">Trace the outline of a photo or drawing. The app finds the biggest dark (or light) shape and turns its edge into one cut part. You can still rotate it, stretch it and cut openings afterward.</p>
+<div style="display: flex; gap: 6px">
+<label class="btn small filebtn" style="flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative">Choose a picture<input id="trace-file" type="file" accept="image/*" onChange="{{ pickFile }}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<button type="button" class="btn small" onClick="{{ pasteBtn }}" style="flex: 1 1 0; min-width: 0">Paste picture</button>
+</div>
+<p class="muted" style="font-size: 12px">You can also copy an image anywhere and press Ctrl+V (Cmd+V on a Mac) on this page.</p>
+<div>
+<p class="lab">Or try a sample</p>
+<div style="display: flex; gap: 6px; margin-top: 4px">
+<sc-for list="{{ samples }}" as="sm" hint-placeholder-count="3"><button type="button" class="mini" onClick="{{ sm.pick }}" style="flex: 1 1 0; min-width: 0">{{ sm.name }}</button></sc-for>
+</div>
+</div>
+<p class="muted" style="font-size: 13px">{{ traceErr }}</p>
+<sc-if value="{{ noTrace }}" hint-placeholder-val="{{ true }}"><p class="muted" style="font-size: 13px">No picture yet. Photos stay in your browser.</p></sc-if>
+<sc-if value="{{ hasTrace }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div>
+<p class="lab">Your picture</p>
+<div style="{{ traceImg }}" role="img" aria-label="The picture you chose"></div>
+</div>
+<div>
+<p class="lab">What the app will cut</p>
+<div style="{{ traceOut }}" role="img" aria-label="The traced outline"></div>
+</div>
+<div style="display: flex; gap: 4px" role="group" aria-label="Which part of the picture becomes the shape">
+<sc-for list="{{ invOpts }}" as="o" hint-placeholder-count="2"><button type="button" class="{{ o.cls }}" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1 1 0; min-width: 0; min-height: 40px; font-size: 12px; padding: 0 4px">{{ o.name }}</button></sc-for>
+</div>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lab" for="tth">Threshold</label><span class="muted" style="font-size: 13px">{{ tthText }}</span></div>
+<input id="tth" type="range" min="0.1" max="0.9" step="0.02" value="{{ tth }}" onInput="{{ setTth }}">
+</div>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lab" for="tdet">Detail</label><span class="muted" style="font-size: 13px">{{ tdetText }}</span></div>
+<input id="tdet" type="range" min="0" max="1" step="0.05" value="{{ tdet }}" onInput="{{ setTdet }}">
+</div>
+<p class="muted" style="font-size: 13px">{{ traceCount }}</p>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lab" for="trh">Height on the flat</label><span class="muted" style="font-size: 13px">{{ trHText }}</span></div>
+<input id="trh" type="range" min="2" max="15" step="0.5" value="{{ trH }}" onInput="{{ setTrH }}">
+</div>
+<label class="chk" style="min-height: 38px; font-size: 14px"><input type="checkbox" checked="{{ trKeep }}" onChange="{{ toggleKeep }}"> Keep proportions</label>
+<button type="button" class="btn primary small" onClick="{{ useTrace }}" disabled="{{ noTraceShape }}">Add outline to this flat</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDraw }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="muted" style="font-size: 13px">Draw the top edge with your pointer. The app closes the shape down to the base, adds the fingers and tabs, and runs the checks. (Not wired up in this mock.)</p>
+<svg viewBox="0 0 420 120" width="100%" height="110" role="img" aria-label="Sketch of a hand-drawn skyline" style="border: 2px dashed #8A9489; border-radius: 12px; background: #fff">
+<path d="M10 100 L10 70 Q40 20 70 60 L90 60 L90 30 L120 30 L120 78 Q170 40 220 80 L250 80 L250 22 L262 8 L274 22 L274 90 L410 90 L410 100 Z" fill="none" stroke="#2C6B4B" stroke-width="3" stroke-linejoin="round"/>
+</svg>
+</div>
+</sc-if>
+
+<sc-if value="{{ isImport }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="lab">Bring a drawing</p>
+<div style="border: 2px dashed #8A9489; border-radius: 12px; padding: 18px 10px; text-align: center; color: #55625A; font-size: 13px">Drop an SVG, or a photo of your paper drawing</div>
+<p class="muted" style="font-size: 12px">Photos go through the same trace step as the Trace tab.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label class="lab" for="desc">Or describe it</label>
+<textarea id="desc" class="field" rows="3" placeholder="A lighthouse on a cliff with two windows"></textarea>
+<button type="button" class="btn small" onClick="{{ useDescribe }}">Draft an outline for me</button>
+<p class="muted" style="font-size: 12px">A draft you edit, never a finished flat. Sample result shown here.</p>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</aside>
+
+<!-- CENTER: EDITOR -->
+<main id="designer-col" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+<div class="card" style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="align-self: stretch; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><h2 style="font-size: 21px">{{ pieceTitle }}</h2>
+<sc-if value="{{ hasSus }}" hint-placeholder-val="{{ false }}"><span class="pill s-prog" title="These parts do not connect to the floor or a wall">{{ susNote }}</span></sc-if></div>
+<p class="muted" style="font-size: 13px">1 inch is one grid square. Tan = wall and false floor. Thirds are dotted.</p>
+</div>
+<div style="align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" class="btn small" onClick="{{ undo }}" disabled="{{ noUndo }}">Undo</button>
+<button type="button" class="btn small" onClick="{{ redo }}" disabled="{{ noRedo }}">Redo</button>
+<button type="button" class="btn small" onClick="{{ dup }}" disabled="{{ noSel }}">Duplicate</button>
+<button type="button" class="btn small" onClick="{{ removeSel }}" disabled="{{ noSel }}">Delete</button>
+</div>
+<label class="chk" style="min-height: 40px; font-size: 14px"><input type="checkbox" checked="{{ mag }}" onChange="{{ toggleMag }}"> Snap to edges and thirds</label>
+</div>
+<div style="align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px" role="group" aria-label="Shape tools">
+<button type="button" class="btn small" onClick="{{ rotL }}" disabled="{{ noSel }}" title="Rotate 15 degrees left ( [ key )">Rotate left</button>
+<button type="button" class="btn small" onClick="{{ rotR }}" disabled="{{ noSel }}" title="Rotate 15 degrees right ( ] key )">Rotate right</button>
+<button type="button" class="btn small" onClick="{{ turn90 }}" disabled="{{ noSel }}">Turn 90</button>
+<button type="button" class="btn small" onClick="{{ toggleCut }}" disabled="{{ noSel }}">{{ cutLabel }}</button>
+<span class="muted" style="font-size: 13px">Shift while dragging a handle keeps proportions.</span>
+</div>
+<div style="align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px" role="group" aria-label="Copy and move between flats">
+<button type="button" class="btn small" onClick="{{ doCut }}" disabled="{{ noSel }}" title="Cut (Ctrl+X)">Cut</button>
+<button type="button" class="btn small" onClick="{{ doCopy }}" disabled="{{ noSel }}" title="Copy (Ctrl+C)">Copy</button>
+<button type="button" class="btn small" onClick="{{ doPaste }}" disabled="{{ noClip }}" title="Paste onto this flat (Ctrl+V)">Paste</button>
+<span class="muted" style="font-size: 13px; margin-left: 6px">Send to:</span>
+<sc-for list="{{ sendOpts }}" as="so" hint-placeholder-count="2"><button type="button" class="btn small" onClick="{{ so.pick }}" disabled="{{ noSel }}" title="{{ so.full }}">{{ so.name }}</button></sc-for>
+</div>
+<div style="{{ stageWrap }}">
+<div id="flat-canvas" style="{{ canvasStyle }}" onPointerDown="{{ canvasDown }}">
+<sc-for list="{{ back }}" as="b" hint-placeholder-count="8"><div style="{{ b }}"></div></sc-for>
+<div style="{{ clipWrap }}"><sc-for list="{{ cl }}" as="ci" hint-placeholder-count="12"><div style="{{ ci.style }}" onPointerDown="{{ ci.down }}"></div></sc-for></div>
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="12"><div style="{{ it.style }}" onPointerDown="{{ it.down }}"></div></sc-for>
+<sc-for list="{{ handles }}" as="h" hint-placeholder-count="5"><div style="{{ h.style }}" onPointerDown="{{ h.down }}"></div></sc-for>
+<sc-for list="{{ tags }}" as="lb" hint-placeholder-count="1"><div style="{{ lb.style }}">{{ lb.text }}</div></sc-for>
+</div>
+</div>
+<p class="muted" style="font-size: 13px; align-self: stretch">Drag shapes in from the drawer, then drag parts anywhere to build bigger shapes. Drag a square handle to resize (hold Shift to keep proportions) or the round handle to rotate. Shift-click or drag a box to select several. Arrow keys nudge (Shift for a whole inch, Alt with Up or Down for height), Delete removes, Ctrl+Z undoes. A dotted amber outline means a part hangs in the air. Parts can reach past a third that is turned off, as long as they join a part that stands on the floor.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div>
+<p class="lab">Parts on this flat</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+<sc-for list="{{ partChips }}" as="c" hint-placeholder-count="5"><button type="button" class="{{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}">{{ c.name }}</button></sc-for>
+</div>
+</div>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #E5DFC6; padding-top: 12px">
+<p style="font-weight: 700">{{ selText }}</p>
+<details>
+<summary class="muted" style="cursor: pointer; padding: 12px 0; font-weight: 700">Fine tune with buttons</summary>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" class="btn small" onClick="{{ moveLeft }}">Move left</button>
+<button type="button" class="btn small" onClick="{{ moveRight }}">Move right</button>
+<button type="button" class="btn small" onClick="{{ wider }}">Wider</button>
+<button type="button" class="btn small" onClick="{{ narrower }}">Narrower</button>
+<button type="button" class="btn small" onClick="{{ taller }}">Taller</button>
+<button type="button" class="btn small" onClick="{{ shorter }}">Shorter</button>
+<button type="button" class="btn small" onClick="{{ raise }}">Raise</button>
+<button type="button" class="btn small" onClick="{{ lower }}">Lower</button>
+<button type="button" class="btn small" onClick="{{ removeSel }}">Remove</button>
+</div>
+</details>
+</div>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+<p class="muted">Click a part on the flat to select it, or pick it above. Drag it to move, or use the square handles to resize.</p>
+</sc-if>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="font-size: 17px">Checks for this flat</h3>
+<sc-for list="{{ checks }}" as="k" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #E5DFC6">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><b style="font-size: 14px">{{ k.label }}</b><span class="pill {{ k.cls }}">{{ k.status }}</span></div>
+<p class="muted" style="font-size: 13px">{{ k.text }}</p>
+</div>
+</sc-for>
+<p class="muted" style="font-size: 13px">Checks warn, they never block. Your cut file still needs Mush to confirm at the Nova.</p>
+</div>
+</div>
+</main>
+
+<!-- RIGHT: GUEST VIEW (pinned) -->
+<aside aria-label="Guest view" style="flex: 0 0 328px; position: sticky; top: 12px; align-self: flex-start; max-height: calc(100vh - 24px); overflow-y: auto">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 14px">
+<div style="align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><p class="lab">Guest view (3D)</p><span class="muted" style="font-size: 12px">{{ lensShort }}</span></div>
+<div style="align-self: stretch; display: flex; gap: 6px">
+<sc-for list="{{ lensOpts }}" as="l" hint-placeholder-count="2"><button type="button" class="{{ l.cls }}" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="flex: 1 1 0; min-height: 40px; padding: 4px 8px; font-size: 13px">{{ l.name }}</button></sc-for>
+</div>
+<div style="{{ previewFrame }}" onPointerDown="{{ dragStart }}">
+<div style="{{ stageStyle }}">
+<div style="{{ sceneStyle }}">
+<sc-for list="{{ planes }}" as="p" hint-placeholder-count="14"><div style="{{ p }}"></div></sc-for>
+</div>
+</div>
+</div>
+<p class="muted" style="font-size: 12px; align-self: stretch">{{ dragNote }}</p>
+<div style="align-self: stretch; display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ views }}" as="v" hint-placeholder-count="4"><button type="button" class="{{ v.cls }}" onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="flex: 1 1 0; min-height: 40px; padding: 4px 8px; font-size: 13px; white-space: nowrap">{{ v.name }}</button></sc-for>
+</div>
+<sc-if value="{{ isPersp }}" hint-placeholder-val="{{ true }}">
+<div style="align-self: stretch">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label class="lab" for="exg">Exaggeration</label><span class="muted" style="font-size: 13px">{{ exText }}</span></div>
+<input id="exg" type="range" min="0" max="100" step="5" value="{{ ex }}" onInput="{{ setEx }}">
+</div>
+</sc-if>
+<p style="align-self: stretch; font-weight: 700; font-size: 14px">{{ depLine }}</p>
+<div style="align-self: stretch; display: flex; flex-direction: column">
+<label class="chk" style="min-height: 34px; font-size: 14px"><input type="checkbox" checked="{{ squint }}" onChange="{{ toggleSquint }}"> Squint test (blur and contrast)</label>
+</div>
+</div>
+</aside>
+
+</div>
+<sc-if value="{{ hasGhost }}" hint-placeholder-val="{{ false }}"><div style="{{ ghostStyle }}"></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2C6B4B","options":["#2C6B4B","#2F7F86","#B8742E"]}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      st: 0, sels: [], layersOpen: true, hist: [], fut: [], mag: true, guides: [], marq: null, ghost: null,
+      method: 0, trKey: 0, tth: 0.5, tinv: false, tdet: 0.6, trH: 8, trKeep: true, trErr: '', squint: false, nid: 20, saved: false,
+      ex: 55, yaw: 0, pitch: 0, dragging: false, lens: 'persp',
+      dep: [4, 9, 14, 6.5], snap: false, four: false, vis: [true, true, true, true], solo: null,
+      cw: 0, ch: 0,
+      cov: [[false, false, true], [true, true, false], [true, true, true], [false, true, true]],
+      stamps: {
+        0: [
+          { id: 8, t: 'tree', x: 330, w: 54, h: 220, y: 0 },
+          { id: 9, t: 'tree', x: 400, w: 58, h: 300, y: 0 }
+        ],
+        1: [
+          { id: 4, t: 'building', x: 0, w: 86, h: 200, y: 0 },
+          { id: 5, t: 'building', x: 86, w: 72, h: 262, y: 0 },
+          { id: 6, t: 'spire', x: 190, w: 12, h: 340, y: 0 },
+          { id: 7, t: 'window', x: 22, w: 28, h: 44, y: 110 },
+          { id: 10, t: 'building', x: 214, w: 80, h: 150, y: 0 }
+        ],
+        2: [
+          { id: 1, t: 'hill', x: 0, w: 200, h: 140, y: 0 },
+          { id: 2, t: 'hill', x: 150, w: 260, h: 200, y: 0 },
+          { id: 3, t: 'hill', x: 340, w: 128, h: 110, y: 0 }
+        ],
+        3: [
+          { id: 11, t: 'building', x: 186, w: 110, h: 190, y: 0 },
+          { id: 12, t: 'arch', x: 218, w: 44, h: 80, y: 20 },
+          { id: 13, t: 'hill', x: 306, w: 160, h: 90, y: 0 }
+        ]
+      }
+    };
+  }
+  componentDidMount() {
+    this._onKey = (ev) => {
+      const t = ev.target;
+      const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+      const c = this._cur;
+      if (!c) return;
+      const mod = ev.ctrlKey || ev.metaKey, key = ev.key;
+      if (mod && (key === 'z' || key === 'Z')) { ev.preventDefault(); if (ev.shiftKey) c.redo(); else c.undo(); return; }
+      if (mod && (key === 'y' || key === 'Y')) { ev.preventDefault(); c.redo(); return; }
+      if (mod && (key === 'd' || key === 'D')) { ev.preventDefault(); c.dup(); return; }
+      if (mod && (key === 'c' || key === 'C') && c.nsel) { ev.preventDefault(); c.copy(); return; }
+      if (mod && (key === 'x' || key === 'X') && c.nsel) { ev.preventDefault(); c.cut(); return; }
+      if (!c.nsel) return;
+      const step = ev.shiftKey ? 26 : 6.5;
+      if (key === 'Delete' || key === 'Backspace') { ev.preventDefault(); c.remove(); }
+      else if (key === 'Escape') c.clear();
+      else if (key === '[' || key === '{') { ev.preventDefault(); c.rot(ev.shiftKey ? -1 : -15); }
+      else if (key === ']' || key === '}') { ev.preventDefault(); c.rot(ev.shiftKey ? 1 : 15); }
+      else if (key === 'ArrowLeft') { ev.preventDefault(); c.nudge(-step, 0, false); }
+      else if (key === 'ArrowRight') { ev.preventDefault(); c.nudge(step, 0, false); }
+      else if (key === 'ArrowUp') { ev.preventDefault(); c.nudge(0, step, ev.altKey); }
+      else if (key === 'ArrowDown') { ev.preventDefault(); c.nudge(0, -step, ev.altKey); }
+    };
+    window.addEventListener('keydown', this._onKey);
+    this._onPaste = (ev) => {
+      const tg = ev.target;
+      if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+      const items = (ev.clipboardData && ev.clipboardData.items) || [];
+      let hasImg = false;
+      for (let i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) hasImg = true;
+      if (!hasImg && this._cur && this._cur.hasClip) { ev.preventDefault(); this._cur.paste(); return; }
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file' && /^image\//.test(items[i].type)) {
+          const f = items[i].getAsFile();
+          if (!f) continue;
+          ev.preventDefault();
+          this.setState({ method: 1 });
+          this._readFile(f, 'pasted picture');
+          return;
+        }
+      }
+    };
+    window.addEventListener('paste', this._onPaste);
+    this._measure = () => {
+      const el = document.getElementById('designer-col');
+      const cw = el ? el.clientWidth : 0;
+      const ch = window.innerHeight || 0;
+      if (cw !== this.state.cw || ch !== this.state.ch) this.setState({ cw, ch });
+    };
+    this._measure();
+    const el = document.getElementById('designer-col');
+    if (el && typeof ResizeObserver !== 'undefined') {
+      this._ro = new ResizeObserver(this._measure);
+      this._ro.observe(el);
+    }
+    window.addEventListener('resize', this._measure);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('keydown', this._onKey);
+    window.removeEventListener('paste', this._onPaste);
+    window.removeEventListener('resize', this._measure);
+    if (this._ro) this._ro.disconnect();
+  }
+  _loadSrc(src, name) {
+    const img = new Image();
+    img.onload = () => {
+      const iw = img.width || 200, ih = img.height || 200;
+      const sc = Math.min(1, 160 / Math.max(iw, ih));
+      const w = Math.max(8, Math.round(iw * sc)), h = Math.max(8, Math.round(ih * sc));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d');
+      cx.drawImage(img, 0, 0, w, h);
+      const d = cx.getImageData(0, 0, w, h).data;
+      const gray = new Uint8Array(w * h), alpha = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) { gray[i] = Math.round(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]); alpha[i] = d[4 * i + 3]; }
+      this._tr = { w, h, gray, alpha, url: cv.toDataURL('image/png'), name };
+      this.setState({ trKey: this.state.trKey + 1, trErr: '' });
+    };
+    img.onerror = () => this.setState({ trErr: 'That file did not open as a picture. Try a PNG or JPG.' });
+    img.src = src;
+  }
+  _pickFile(ev) {
+    const inp = ev && ev.target;
+    const f = inp && inp.files && inp.files[0];
+    if (!f) return;
+    this._readFile(f, f.name);
+    try { inp.value = ''; } catch (err) { /* ignore */ }
+  }
+  _readFile(f, name) {
+    const rd = new FileReader();
+    rd.onload = () => this._loadSrc(rd.result, name);
+    rd.onerror = () => this.setState({ trErr: 'That file could not be read.' });
+    rd.readAsDataURL(f);
+  }
+  _pasteBtn() {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    if (!nav || !nav.clipboard || !nav.clipboard.read) { this.setState({ trErr: 'This browser will not let the page read the clipboard from a button. Click the panel and press Ctrl+V (Cmd+V on a Mac) instead.' }); return; }
+    nav.clipboard.read().then((list) => {
+      for (const it of list) {
+        const ty = it.types.find((t) => /^image\//.test(t));
+        if (ty) { it.getType(ty).then((b) => this._readFile(b, 'pasted picture')); return; }
+      }
+      this.setState({ trErr: 'No picture on the clipboard. Copy an image first, then paste.' });
+    }).catch(() => this.setState({ trErr: 'The browser blocked the paste button. Press Ctrl+V (Cmd+V on a Mac) instead.' }));
+  }
+  _sample(kind) {
+    const cv = document.createElement('canvas');
+    cv.width = 200; cv.height = 130;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#F3E9CF'; c.fillRect(0, 0, 200, 130);
+    c.fillStyle = '#FFF6D8'; c.beginPath(); c.arc(160, 26, 14, 0, 6.3); c.fill();
+    if (kind === 'skyline') {
+      c.fillStyle = '#8FA397';
+      c.beginPath(); c.moveTo(0, 130); c.lineTo(0, 70); c.lineTo(40, 48); c.lineTo(90, 78); c.lineTo(140, 52); c.lineTo(200, 74); c.lineTo(200, 130); c.fill();
+      c.fillStyle = '#25332B';
+      [[0, 30, 62], [30, 24, 84], [54, 20, 52], [74, 28, 96], [102, 18, 70], [120, 26, 56], [146, 22, 88], [168, 32, 64]].forEach((b) => c.fillRect(b[0], 130 - b[2], b[1], b[2]));
+      c.beginPath(); c.moveTo(80, 34); c.lineTo(86, 12); c.lineTo(92, 34); c.fill();
+      c.fillStyle = '#F3E9CF';
+      [[6, 80], [12, 96], [38, 60], [80, 50], [80, 74], [152, 66], [176, 84]].forEach((w) => c.fillRect(w[0], w[1], 5, 7));
+    } else if (kind === 'pine') {
+      c.fillStyle = '#8FA397'; c.fillRect(0, 112, 200, 18);
+      c.fillStyle = '#25332B';
+      c.fillRect(94, 96, 12, 34);
+      [[100, 8, 52, 44], [100, 30, 66, 38], [100, 54, 80, 36]].forEach((t) => { c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(t[0] + t[2] / 2 + 6, t[1] + t[3] + 8); c.lineTo(t[0] - t[2] / 2 - 6, t[1] + t[3] + 8); c.fill(); });
+    } else {
+      c.fillStyle = '#25332B';
+      c.fillRect(30, 60, 140, 70);
+      [[22, 36, 36, 94], [142, 36, 36, 94]].forEach((t) => { c.fillRect(t[0], 130 - t[3], t[2], t[3]); for (let k = 0; k < 3; k++) c.fillRect(t[0] + k * 14, 130 - t[3] - 9, 8, 9); });
+      for (let k = 0; k < 6; k++) c.fillRect(66 + k * 18, 52, 10, 9);
+      c.fillRect(92, 20, 16, 40); c.beginPath(); c.moveTo(88, 22); c.lineTo(100, 4); c.lineTo(112, 22); c.fill();
+    }
+    this._loadSrc(cv.toDataURL('image/png'), kind);
+  }
+  _computeTrace(tr, tt, inv, det) {
+    const w = tr.w + 2, h = tr.h + 2;
+    const m = new Uint8Array(w * h);
+    const t = tt * 255;
+    for (let y = 0; y < tr.h; y++) for (let x = 0; x < tr.w; x++) {
+      const i = y * tr.w + x;
+      const dark = inv ? tr.gray[i] > t : tr.gray[i] < t;
+      if (tr.alpha[i] >= 128 && dark) m[(y + 1) * w + x + 1] = 1;
+    }
+    const lab = new Int32Array(w * h);
+    let best = 0, bestId = 0, id = 0;
+    const st = [];
+    for (let i = 0; i < w * h; i++) {
+      if (!m[i] || lab[i]) continue;
+      id++;
+      let n = 0;
+      st.push(i); lab[i] = id;
+      while (st.length) {
+        const c = st.pop();
+        n++;
+        const cx = c % w, cy = (c - cx) / w;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (m[j] && !lab[j]) { lab[j] = id; st.push(j); }
+        }
+      }
+      if (n > best) { best = n; bestId = id; }
+    }
+    if (best < 12) return null;
+    for (let i = 0; i < w * h; i++) m[i] = lab[i] === bestId ? 1 : 0;
+    let sx = -1, sy = -1;
+    for (let y = 0; y < h && sx < 0; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { sx = x; sy = y; break; }
+    const D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    const ring = [[sx, sy]];
+    let cx = sx, cy = sy, bd = 4, firstD = -1, steps = 0;
+    while (steps++ < 60000) {
+      let found = -1;
+      for (let k = 1; k <= 8; k++) {
+        const d = (bd + k) % 8;
+        const nx = cx + D[d][0], ny = cy + D[d][1];
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && m[ny * w + nx]) { found = d; break; }
+      }
+      if (found < 0) break;
+      if (firstD < 0) firstD = found;
+      else if (cx === sx && cy === sy && found === firstD) break;
+      cx += D[found][0]; cy += D[found][1];
+      ring.push([cx, cy]);
+      bd = found % 2 === 0 ? (found + 6) % 8 : (found + 5) % 8;
+    }
+    if (ring.length > 1 && ring[ring.length - 1][0] === sx && ring[ring.length - 1][1] === sy) ring.pop();
+    if (ring.length < 3) return null;
+    const eps = 0.5 + (1 - det) * 5;
+    const pts = ring.concat([ring[0]]);
+    const keep = new Uint8Array(pts.length);
+    keep[0] = 1; keep[pts.length - 1] = 1;
+    const dist = (p, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+      if (!l) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+      return Math.abs(dy * (p[0] - a[0]) - dx * (p[1] - a[1])) / l;
+    };
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const ab = stack.pop();
+      let md = 0, mi = -1;
+      for (let i = ab[0] + 1; i < ab[1]; i++) { const dd = dist(pts[i], pts[ab[0]], pts[ab[1]]); if (dd > md) { md = dd; mi = i; } }
+      if (md > eps && mi > 0) { keep[mi] = 1; stack.push([ab[0], mi], [mi, ab[1]]); }
+    }
+    const simp = [];
+    pts.forEach((p, i) => { if (keep[i] && i < pts.length - 1) simp.push([p[0] - 1, p[1] - 1]); });
+    if (simp.length < 3) return null;
+    const xs = simp.map((p) => p[0]), ys = simp.map((p) => p[1]);
+    const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+    const norm = simp.map((p) => [Math.round(((p[0] - x0) / bw) * 1000) / 1000, Math.round(((p[1] - y0) / bh) * 1000) / 1000]);
+    return { px: simp, norm, bw, bh, n: simp.length };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const accent = this.props.accent ?? '#2C6B4B';
+
+    // geometry, in px (26 px = 1 inch, so the full width of 468 px = 18 in)
+    const W = 468, H = 468, BASE = 52, TH = 156, SC = 26, MINW = 13, FW = 30, FLEN = 14;
+    const FLOORMIN = -BASE;
+    const TABZ = 80, MAXH = 400, EDGE = 8, M = 12, BOT = 18, OH = BOT + H;
+    const inch = (px) => (px / SC).toFixed(1) + ' in';
+    const stDef = [
+      { name: 'Close', note: 'Nearest the guest. Hides the most.' },
+      { name: 'Medium', note: 'Middle of the box.' },
+      { name: 'Far', note: 'Nearest the back wall.' },
+      { name: 'Extra', note: 'Stretch flat for small groups.' }
+    ];
+    const tints = ['#1F3A2D', '#3E6B53', '#7FA58F', '#B8704F'];
+    const onText = ['#fff', '#fff', '#1E2B24', '#1E2B24'];
+    const nSt = (s.four && !s.snap) ? 4 : 3;
+    const sti = Math.min(s.st, nSt - 1);
+    const SNAP = [4, 9, 14];
+    const depOf = (i) => (s.snap && i < 3 ? SNAP[i] : s.dep[i]);
+    const visible = (i) => (s.solo !== null ? s.solo === i : s.vis[i]);
+    const actIdx = [0, 1, 2, 3].slice(0, nSt);
+    const WALL = '#E8DDB5';
+    const isHole = (p) => (typeof p.cut === 'boolean' ? p.cut : (p.t === 'window' || p.t === 'arch'));
+    const geoT = (t) => ({ circle: 'oval', square: 'bar', tri: 'peak' }[t] || t);
+    const labels = { circle: 'Circle', square: 'Square', tri: 'Triangle', trace: 'Trace', bar: 'Bar', oval: 'Oval', hill: 'Hill', peak: 'Peak', building: 'Building', house: 'House', castle: 'Castle', tree: 'Tree', spire: 'Spire', window: 'Window', arch: 'Arch' };
+    const polys = {
+      tree: [[0.5, 0], [1, 0.72], [0.64, 0.72], [0.64, 1], [0.36, 1], [0.36, 0.72], [0, 0.72]],
+      spire: [[0.5, 0], [1, 1], [0, 1]],
+      peak: [[0.5, 0], [1, 1], [0, 1]],
+      house: [[0.5, 0], [1, 0.34], [1, 1], [0, 1], [0, 0.34]],
+      castle: [[0, 0], [0.16, 0], [0.16, 0.12], [0.34, 0.12], [0.34, 0], [0.66, 0], [0.66, 0.12], [0.84, 0.12], [0.84, 0], [1, 0], [1, 1], [0, 1]]
+    };
+    const polyOf = (p) => p.pts || polys[geoT(p.t)] || null;
+    const cssFor = (ty, pts) => {
+      const g = geoT(ty);
+      if (!pts) {
+        if (g === 'hill') return 'border-radius: 50% 50% 0 0 / 100% 100% 0 0;';
+        if (g === 'oval') return 'border-radius: 50%;';
+        if (g === 'arch') return 'border-radius: 999px 999px 0 0;';
+      }
+      const pl = pts || polys[g];
+      if (pl) return 'clip-path: polygon(' + pl.map((q) => (q[0] * 100).toFixed(1) + '% ' + (q[1] * 100).toFixed(1) + '%').join(', ') + ');';
+      return '';
+    };
+    const normR = (v) => ((Math.round(v) % 360) + 360) % 360;
+    // axis-aligned box of a part after rotation (flat px, y up from the base)
+    const aabbOf = (p) => {
+      if (!p.r) return { x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h };
+      const th = p.r * Math.PI / 180, co = Math.abs(Math.cos(th)), si = Math.abs(Math.sin(th));
+      const ex = (p.w / 2) * co + (p.h / 2) * si, ey = (p.w / 2) * si + (p.h / 2) * co;
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      return { x0: cx - ex, x1: cx + ex, y0: cy - ey, y1: cy + ey };
+    };
+    const hostTypes = ['building', 'house', 'castle'];
+    const bodyH = (p) => (p.t === 'house' ? p.h * 0.66 : (p.t === 'castle' ? p.h * 0.86 : p.h));
+
+    // ----- thirds: each flat is a mask of three thirds across the box -----
+    const cov = s.cov;
+    const SLOTS = [W / 6, W / 2, 5 * W / 6];
+    const runsOf = (i) => {
+      const out = [];
+      let a = -1;
+      cov[i].forEach((v, k) => {
+        if (v && a < 0) a = k;
+        if (a >= 0 && (!v || k === 2)) { const end = v ? 3 : k; out.push({ a, n: end - a }); a = -1; }
+      });
+      return out;
+    };
+    const runName = (r) => (r.n === 3 ? 'Full width' : (r.a === 0 ? 'Left ' + r.n + '/3' : (r.a + r.n === 3 ? 'Right ' + r.n + '/3' : 'Middle third')));
+    const coverText = (i) => { const rs = runsOf(i); return rs.length ? rs.map(runName).join(' + ') : 'No flat'; };
+    const runs = runsOf(sti);
+    const hasRuns = runs.length > 0;
+    const A = s.stamps[sti] || [];
+    const spanX0 = hasRuns ? runs[0].a * TH : 0;
+    const spanW = hasRuns ? (runs[runs.length - 1].a + runs[runs.length - 1].n) * TH - spanX0 : W;
+
+    // names like "Building 2"
+    const names = {};
+    const counters = {};
+    A.forEach((p) => { counters[p.t] = (counters[p.t] || 0) + 1; names[p.id] = labels[p.t] + ' ' + counters[p.t]; });
+
+    // ----- connectivity: is every part joined to the floor or a wall? -----
+    const CELL = 3;
+    const NX = Math.ceil(W / CELL), NY = Math.ceil((H - BASE) / CELL);
+    const tabH = H - BASE - TABZ;
+    const shapeTest = (p) => {
+      const gt = geoT(p.t);
+      const pl = polyOf(p);
+      const pts = pl ? pl.map((q) => [p.x + q[0] * p.w, p.y + p.h * (1 - q[1])]) : null;
+      const cx = p.x + p.w / 2, cyc = p.y + p.h / 2;
+      const th = (p.r || 0) * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+      return (qx, qy) => {
+        let px = qx, py = qy;
+        if (th) { const ddx = qx - cx, ddy = qy - cyc; px = cx + ddx * co - ddy * si; py = cyc + ddx * si + ddy * co; }
+        if (px < p.x || px >= p.x + p.w || py < p.y || py >= p.y + p.h) return false;
+        if (gt === 'hill') { const dx = (px - cx) / (p.w / 2), dy = (py - p.y) / p.h; return dx * dx + dy * dy <= 1; }
+        if (gt === 'oval') { const dx = (px - cx) / (p.w / 2), dy = (py - (p.y + p.h / 2)) / (p.h / 2); return dx * dx + dy * dy <= 1; }
+        if (gt === 'arch') {
+          const rr = Math.min(p.w / 2, p.h), yc = p.y + p.h - rr;
+          if (py <= yc) return true;
+          const dx = (px - cx) / (p.w / 2), dy = (py - yc) / rr;
+          return dx * dx + dy * dy <= 1;
+        }
+        if (pts) {
+          let inn = false;
+          for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) {
+            const xa = pts[a][0], ya = pts[a][1], xb = pts[b][0], yb = pts[b][1];
+            if ((ya > py) !== (yb > py) && px < ((xb - xa) * (py - ya)) / (yb - ya) + xa) inn = !inn;
+          }
+          return inn;
+        }
+        return true;
+      };
+    };
+    this._an = this._an || {};
+    const analyze = (i) => {
+      const list = s.stamps[i] || [];
+      const key = cov[i].join();
+      const hit = this._an[i];
+      if (hit && hit.list === list && hit.key === key) return hit.res;
+      const rs = runsOf(i);
+      const runAt = (px) => rs.findIndex((r) => px >= r.a * TH && px < (r.a + r.n) * TH);
+      const sol = list.filter((p) => !isHole(p));
+      const hol = list.filter(isHole);
+      const grid = new Int32Array(NX * NY);
+      const cellsOf = (p, fn) => {
+        const test = shapeTest(p);
+        const ab = aabbOf(p);
+        const c0 = Math.max(0, Math.floor(ab.x0 / CELL)), c1 = Math.min(NX - 1, Math.ceil(ab.x1 / CELL));
+        const r0 = Math.max(0, Math.floor(ab.y0 / CELL)), r1 = Math.min(NY - 1, Math.ceil(ab.y1 / CELL));
+        for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
+          const px = (cx + 0.5) * CELL, py = (cy + 0.5) * CELL;
+          if (test(px, py)) fn(cx, cy, px);
+        }
+      };
+      sol.forEach((p) => cellsOf(p, (cx, cy) => { grid[cy * NX + cx] = -1; }));
+      // a turned part resting on a corner still counts as touching the floor
+      sol.forEach((p) => {
+        if (!p.r) return;
+        if (aabbOf(p).y0 > 0.5) return;
+        let mc = 999, mx = 0;
+        cellsOf(p, (cx, cy) => { if (cy < mc) { mc = cy; mx = cx; } });
+        if (mc <= 2) for (let cy = 0; cy < mc; cy++) grid[cy * NX + mx] = -1;
+      });
+      const notch = {};
+      hol.forEach((p) => {
+        let tot = 0, out = 0;
+        cellsOf(p, (cx, cy) => { tot++; if (grid[cy * NX + cx] !== -1) out++; });
+        if (tot > 2 && out / tot > 0.08) notch[p.id] = true;
+      });
+      hol.forEach((p) => cellsOf(p, (cx, cy) => { grid[cy * NX + cx] = 0; }));
+      const comps = [{}];
+      let wallTopL = -1, wallTopR = -1;
+      for (let cy = 0; cy < NY; cy++) for (let cx = 0; cx < NX; cx++) {
+        if (grid[cy * NX + cx] !== -1) continue;
+        const id = comps.length;
+        const comp = { grounded: false, tab: false, runs: {}, wl: -1, wr: -1 };
+        comps.push(comp);
+        const stack = [cy * NX + cx];
+        grid[cy * NX + cx] = id;
+        while (stack.length) {
+          const cur = stack.pop();
+          const x = cur % NX, y = (cur - x) / NX;
+          const px = (x + 0.5) * CELL, topY = (y + 1) * CELL;
+          if (y === 0) { const ri = runAt(px); if (ri >= 0) { comp.grounded = true; comp.runs[ri] = true; } }
+          if (px < EDGE) { wallTopL = Math.max(wallTopL, topY); comp.wl = Math.max(comp.wl, topY); if (topY >= tabH) comp.tab = true; }
+          if (px >= W - EDGE) { wallTopR = Math.max(wallTopR, topY); comp.wr = Math.max(comp.wr, topY); if (topY >= tabH) comp.tab = true; }
+          [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach((q) => {
+            if (q[0] < 0 || q[1] < 0 || q[0] >= NX || q[1] >= NY) return;
+            if (grid[q[1] * NX + q[0]] === -1) { grid[q[1] * NX + q[0]] = id; stack.push(q[1] * NX + q[0]); }
+          });
+        }
+      }
+      const sus = {};
+      const compParts = {};
+      sol.forEach((p) => {
+        const ids = {};
+        cellsOf(p, (cx, cy) => { const g = grid[cy * NX + cx]; if (g > 0) ids[g] = true; });
+        const keys = Object.keys(ids);
+        keys.forEach((k) => { (compParts[k] = compParts[k] || []).push(p.id); });
+        if (keys.length && keys.every((k) => !comps[k].grounded && !comps[k].tab)) sus[p.id] = true;
+      });
+      const islands = [];
+      Object.keys(compParts).forEach((k) => { if (!comps[k].grounded && !comps[k].tab) islands.push(compParts[k]); });
+      const res = { sus, islands, wallTopL, wallTopR, comps, notch, count: islands.length };
+      this._an[i] = { list, key, res };
+      return res;
+    };
+    const an = analyze(sti);
+    const susIds = A.filter((p) => an.sus[p.id]).map((p) => p.id);
+
+    // ----- layers (left drawer), nearest the guest on top -----
+    const clampDepth = (i, v) => {
+      const mine = depOf(i);
+      const others = actIdx.filter((j) => j !== i).map(depOf);
+      const lo = Math.max.apply(null, [1].concat(others.filter((d) => d < mine).map((d) => d + 0.5)));
+      const hi = Math.min.apply(null, [17].concat(others.filter((d) => d > mine).map((d) => d - 0.5)));
+      return Math.max(lo, Math.min(hi, v));
+    };
+    const order = actIdx.slice().sort((a, b) => depOf(a) - depOf(b));
+    const warnOf = (i) => (i === sti ? an.count : analyze(i).count) > 0;
+    const warnStyle = (i) => (warnOf(i) ? 'display: inline-block; min-width: 16px; text-align: center; border-radius: 999px; background: #FFF4DB; color: #8A5A12; border: 1px solid #B7791F; font-size: 11px; font-weight: 700; line-height: 14px' : 'display: none');
+    const stations = order.map((i) => {
+      const shown = visible(i);
+      return {
+        warnStyle: warnStyle(i),
+        name: stDef[i].name, note: coverText(i) + ', ' + depOf(i).toFixed(1) + ' in', on: sti === i, cls: sti === i ? 'lay on' : 'lay',
+        wrapStyle: shown ? '' : 'opacity: .65',
+        swatch: 'display: block; flex: none; width: 14px; height: 36px; border-radius: 5px; background: ' + tints[i],
+        pick: () => set({ st: i, sels: [] }),
+        visOn: s.vis[i], toggleVis: () => { const v = s.vis.slice(); v[i] = !v[i]; set({ vis: v, solo: null }); },
+        slash: shown ? 'display: none' : 'display: inline',
+        soloOn: s.solo === i, soloCls: s.solo === i ? 'mini on' : 'mini',
+        toggleSolo: () => set({ solo: s.solo === i ? null : i }),
+        thirds: [0, 1, 2].map((k) => ({
+          label: ['Left', 'Middle', 'Right'][k], on: cov[i][k], cls: cov[i][k] ? 'third on' : 'third',
+          style: cov[i][k] ? 'background: ' + tints[i] + '; border-color: ' + tints[i] + '; color: ' + onText[i] : '',
+          tog: () => set({ cov: cov.map((row, j) => (j === i ? row.map((v, q) => (q === k ? !v : v)) : row)), saved: false })
+        })),
+        depVal: depOf(i), depText: depOf(i).toFixed(1) + ' in from the front', depDisabled: s.snap,
+        setDepth: (ev) => { const v = parseFloat(ev && ev.target ? ev.target.value : depOf(i)); if (isNaN(v)) return; const d = s.dep.slice(); d[i] = clampDepth(i, v); set({ dep: d, saved: false }); }
+      };
+    });
+
+    const shortName = ['Close', 'Med', 'Far', 'Extra'];
+    const layerChips = order.map((i) => ({
+      name: shortName[i], full: stDef[i].name + ' flat', on: sti === i, cls: sti === i ? 'chip on' : 'chip',
+      dot: 'display: block; flex: none; width: 12px; height: 12px; border-radius: 4px; background: ' + tints[i] + (visible(i) ? '' : '; opacity: .4'),
+      warnStyle: warnStyle(i), pick: () => set({ st: i, sels: [] })
+    }));
+    const pieceTitle = hasRuns
+      ? stDef[sti].name + ' flat: ' + coverText(sti) + ', ' + inch(runs.reduce((m, r) => m + r.n * TH, 0)) + ' of the 18 in'
+      : 'The ' + stDef[sti].name.toLowerCase() + ' flat has no thirds turned on. Turn one on in Layers.';
+
+    // ----- methods -----
+    const methodNames = ['Stamp', 'Trace', 'Draw', 'Import'];
+    const methodTitles = ['Stamp and stack', 'Trace a picture', 'Draw it', 'Import or describe'];
+    const methods = methodNames.map((n, i) => ({ name: n, title: methodTitles[i], on: s.method === i, cls: s.method === i ? 'tab on' : 'tab', pick: () => set({ method: i }) }));
+
+    // ----- stamp editing -----
+    const KEEP = 24;
+    const clampP = (p) => {
+      const q = Object.assign({}, p);
+      q.w = Math.max(8, Math.min(q.w, W));
+      q.h = Math.max(isHole(q) ? 13 : 26, Math.min(q.h, MAXH));
+      if (q.r) q.r = normR(q.r); else delete q.r;
+      // parts may hang past the flat and simply clip; keep a grabbable piece inside
+      const a = aabbOf(q);
+      let dx = 0, dy = 0;
+      if (a.x1 < KEEP) dx = KEEP - a.x1; else if (a.x0 > W - KEEP) dx = (W - KEEP) - a.x0;
+      if (a.y1 < FLOORMIN + KEEP) dy = (FLOORMIN + KEEP) - a.y1; else if (a.y0 > (H - BASE) - KEEP) dy = ((H - BASE) - KEEP) - a.y0;
+      if (q.r) { q.x = Math.round((q.x + dx) * 100) / 100; q.y = Math.round((q.y + dy) * 100) / 100; }
+      else { q.x += dx; q.y += dy; }
+      return q;
+    };
+    const commit = (arr, extra, noHist) => {
+      set(Object.assign({
+        stamps: Object.assign({}, s.stamps, { [sti]: arr }),
+        hist: noHist ? s.hist : s.hist.concat([s.stamps]).slice(-60),
+        fut: noHist ? s.fut : [],
+        saved: false
+      }, extra || {}));
+    };
+    const putList = (arr, extra) => commit(arr, extra, false);
+    const selIds = s.sels.filter((id) => A.some((p) => p.id === id));
+    const selSet = A.filter((p) => selIds.indexOf(p.id) >= 0);
+    const selP = selIds.length === 1 ? selSet[0] : null;
+    const upd = (fn) => () => {
+      if (!selIds.length) return;
+      putList(A.map((p) => (selIds.indexOf(p.id) >= 0 ? clampP(fn(p)) : p)));
+    };
+    const addDefs = [
+      { t: 'circle', w: 104, h: 104, y: 0, note: 'equal width and height', grp: 'basic' },
+      { t: 'square', w: 104, h: 104, y: 0, note: 'equal sides', grp: 'basic' },
+      { t: 'tri', w: 104, h: 90, y: 0, note: 'equilateral', grp: 'basic' },
+      { t: 'hill', w: 156, h: 130, y: 0, note: 'rounded rise' },
+      { t: 'peak', w: 156, h: 220, y: 0, note: 'wide triangle' },
+      { t: 'building', w: 78, h: 208, y: 0, note: 'flat top' },
+      { t: 'house', w: 84, h: 150, y: 0, note: 'pitched roof' },
+      { t: 'castle', w: 96, h: 210, y: 0, note: 'notched top' },
+      { t: 'tree', w: 56, h: 240, y: 0, note: 'pine shape' },
+      { t: 'spire', w: 26, h: 300, y: 0, note: 'thin and tall' },
+      { t: 'bar', w: 130, h: 26, y: 0, note: 'awning or shelf' },
+      { t: 'oval', w: 110, h: 90, y: 0, note: 'canopy' },
+      { t: 'window', w: 28, h: 44, y: 100, note: 'opening' },
+      { t: 'arch', w: 36, h: 64, y: 40, note: 'round opening' }
+    ];
+    const byId = (id, e) => {
+      const n = e && e.target && e.target.getRootNode ? e.target.getRootNode() : null;
+      return (n && n.getElementById ? n.getElementById(id) : null) || document.getElementById(id);
+    };
+    const zoom = s.cw > 0 && s.ch > 0 ? Math.max(0.85, Math.min(1.6, Math.min((s.cw - 40) / (W + 2 * M), (s.ch - 330) / OH))) : 1;
+
+    // snapping helpers (all in flat-wide px)
+    const SNAPTOL = 8;
+    const targetsX = (skip) => {
+      const ts = [0, W, W / 2, TH, 2 * TH];
+      A.forEach((p) => { if (skip.indexOf(p.id) < 0) { const a = aabbOf(p); ts.push(a.x0); ts.push(a.x1); } });
+      return ts;
+    };
+    const targetsY = (skip) => {
+      const ts = [0];
+      A.forEach((p) => { if (skip.indexOf(p.id) < 0) { const a = aabbOf(p); ts.push(a.y0); ts.push(a.y1); } });
+      return ts;
+    };
+    const snapEdges = (edges, ts) => {
+      let best = null;
+      edges.forEach((ex) => ts.forEach((tg) => {
+        const d = tg - ex;
+        if (Math.abs(d) <= SNAPTOL && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, t: tg };
+      }));
+      return best;
+    };
+    const rectOf = (p) => ({ x: p.x, w: p.w, h: p.h, b: BASE + p.y, r: p.r || 0 });
+    const rotCss = (r) => (r ? ' transform: rotate(' + r + 'deg);' : '');
+
+    // where a dragged tile would land
+    const landingFor = (g) => {
+      if (!g || !g.over) return null;
+      const d = addDefs.find((q) => q.t === g.t);
+      if (!d) return null;
+      const hole = d.t === 'window' || d.t === 'arch';
+      const w = Math.min(d.w, W);
+      let x = g.lx - w / 2;
+      if (s.mag) { const b = snapEdges([x, x + w], targetsX([])); if (b) x += b.d; }
+      let y = g.ly - d.h / 2;
+      if (s.mag) { const by = snapEdges([y, y + d.h], targetsY([])); if (by) y += by.d; }
+      if (y < 0) y = 0;
+      return clampP({ id: 0, t: d.t, x: Math.round(x), w, h: d.h, y: Math.round(y) });
+    };
+    const dropTile = (g) => {
+      const p = landingFor(g);
+      if (!p) return;
+      const id = s.nid + 1;
+      commit(A.concat([Object.assign({}, p, { id })]), { sels: [id], nid: id });
+    };
+    const mkOpt = (d) => {
+      const hole = d.t === 'window' || d.t === 'arch';
+      return {
+        name: labels[d.t], note: d.note,
+        thumb: 'display: block; box-sizing: border-box; width: 40px; height: 36px; flex: none; background: ' + (hole ? '#FFFDF6; border: 2px dashed #55625A' : tints[sti]) + '; ' + cssFor(d.t),
+        add: () => {
+          if (Date.now() - (this._suppress || 0) < 250) return;
+          const id = s.nid + 1;
+          const cx = spanX0 + spanW / 2;
+          const p = clampP({ id, t: d.t, x: Math.round(cx - Math.min(d.w, W) / 2), w: d.w, h: d.h, y: d.y });
+          putList(A.concat([p]), { sels: [id], nid: id });
+        },
+        down: (e) => {
+          if (!e || typeof e.clientX !== 'number') return;
+          const cv = byId('flat-canvas', e), root = byId('flats-root', e);
+          if (!cv || !root) return;
+          const x0 = e.clientX, y0 = e.clientY;
+          let moved = false;
+          const mv = (ev) => {
+            if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+            moved = true;
+            const rr = root.getBoundingClientRect(), sc = rr.width / root.offsetWidth || 1;
+            const r = cv.getBoundingClientRect(), k = r.width / (W + 2 * M) || 1;
+            const over = ev.clientX > r.left - 6 && ev.clientX < r.right + 6 && ev.clientY > r.top - 6 && ev.clientY < r.bottom + 6;
+            const g = { t: d.t, over, rx: (ev.clientX - rr.left) / sc, ry: (ev.clientY - rr.top) / sc, lx: (ev.clientX - r.left) / k - M, ly: (r.bottom - ev.clientY) / k - BOT - BASE };
+            this._ghost = g;
+            set({ ghost: g });
+          };
+          const up = () => {
+            window.removeEventListener('pointermove', mv);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            if (!moved) return;
+            this._suppress = Date.now();
+            const g = this._ghost;
+            this._ghost = null;
+            set({ ghost: null });
+            if (g && this._cur) this._cur.dropTile(g);
+          };
+          window.addEventListener('pointermove', mv);
+          window.addEventListener('pointerup', up);
+          window.addEventListener('pointercancel', up);
+        }
+      };
+    };
+    const addOpts = addDefs.map(mkOpt);
+    const basicOpts = addDefs.filter((d) => d.grp === 'basic').map(mkOpt);
+    const premadeOpts = addDefs.filter((d) => d.grp !== 'basic').map(mkOpt);
+    const selAb = selP ? aabbOf(selP) : null;
+    const selText = selP
+      ? names[selP.id] + (isHole(selP) ? ' (cutout)' : '') + ': ' + inch(selP.w) + ' wide, ' + inch(selP.h) + ' tall' + (selP.r ? ', turned ' + selP.r + ' degrees' : '') + (selAb.y0 > 0.5 ? ', ' + inch(selAb.y0) + ' above the base' : (selAb.y0 < -0.5 ? ', ' + inch(-selAb.y0) + ' below the floor line' : ''))
+      : (selIds.length > 1 ? selIds.length + ' parts selected. Drag to move them together. Shift-click a part to add or remove it.' : '');
+
+    // undo, redo, duplicate, remove, nudge
+    const undo = () => {
+      if (!s.hist.length) return;
+      set({ stamps: s.hist[s.hist.length - 1], hist: s.hist.slice(0, -1), fut: s.fut.concat([s.stamps]), saved: false });
+    };
+    const redo = () => {
+      if (!s.fut.length) return;
+      set({ stamps: s.fut[s.fut.length - 1], fut: s.fut.slice(0, -1), hist: s.hist.concat([s.stamps]), saved: false });
+    };
+    const dup = () => {
+      if (!selSet.length) return;
+      let nid = s.nid;
+      const copies = selSet.map((p) => clampP(Object.assign({}, p, { id: ++nid, x: p.x + 13 })));
+      commit(A.concat(copies), { sels: copies.map((q) => q.id), nid });
+    };
+    const removeSel = () => {
+      if (!selIds.length) return;
+      commit(A.filter((p) => selIds.indexOf(p.id) < 0), { sels: [] });
+    };
+    const nudge = (dx, dy, alt) => {
+      if (!selIds.length) return;
+      const now = Date.now();
+      const quiet = now - (this._nt || 0) < 700;
+      this._nt = now;
+      commit(A.map((p) => (selIds.indexOf(p.id) < 0 ? p : clampP(Object.assign({}, p, { x: p.x + dx }, alt ? { h: p.h + dy } : { y: p.y + dy })))), null, quiet);
+    };
+
+    const clip = this._clip || null;
+    const doCopy = () => {
+      if (!selSet.length) return;
+      this._clip = { parts: selSet.map((p) => Object.assign({}, p)), src: sti, n: 0 };
+      set({ clipN: (s.clipN || 0) + 1 });
+    };
+    const doCut = () => {
+      if (!selSet.length) return;
+      this._clip = { parts: selSet.map((p) => Object.assign({}, p)), src: -1, n: 0 };
+      commit(A.filter((p) => selIds.indexOf(p.id) < 0), { sels: [], clipN: (s.clipN || 0) + 1 });
+    };
+    const doPaste = () => {
+      const c = this._clip;
+      if (!c || !c.parts.length) return;
+      let nid = s.nid;
+      if (c.dest !== sti) c.n = 0;
+      c.dest = sti;
+      const off = (c.src === sti ? 13 : 0) + 13 * c.n;
+      c.n++;
+      const copies = c.parts.map((p) => { const q = Object.assign({}, p, { id: ++nid, x: p.x + off }); return clampP(q); });
+      commit(A.concat(copies), { sels: copies.map((q) => q.id), nid });
+    };
+    const sendTo = (dest) => {
+      if (!selSet.length || dest === sti) return;
+      let nid = s.nid;
+      const moved = selSet.map((p) => Object.assign({}, p, { id: ++nid }));
+      set({
+        stamps: Object.assign({}, s.stamps, { [sti]: A.filter((p) => selIds.indexOf(p.id) < 0), [dest]: (s.stamps[dest] || []).concat(moved) }),
+        hist: s.hist.concat([s.stamps]).slice(-60), fut: [], saved: false,
+        st: dest, sels: moved.map((q) => q.id), nid
+      });
+    };
+    const rotBy = (deg) => upd((p) => Object.assign({}, p, { r: normR((p.r || 0) + deg) }))();
+    const toggleCut = upd((p) => Object.assign({}, p, { cut: !isHole(p) }));
+    const cutLabel = selP ? (isHole(selP) ? 'Make solid' : 'Make cutout') : (selIds.length > 1 ? 'Flip solid and cutout' : 'Make cutout');
+
+    // ----- direct manipulation: move, resize, marquee -----
+    const noop = () => {};
+    const beginDrag = (e, kind, ids, handle, clickId, shift) => {
+      const cv = byId('flat-canvas', e);
+      if (!cv) return;
+      const r = cv.getBoundingClientRect();
+      const k = r.width / (W + 2 * M) || 1;
+      const x0 = e.clientX, y0 = e.clientY;
+      const list0 = A.slice();
+      const startStamps = s.stamps;
+      const grp = list0.filter((p) => ids.indexOf(p.id) >= 0);
+      if (!grp.length) return;
+      const mag = s.mag;
+      const ts = targetsX(ids);
+      const tsy = targetsY(ids);
+      const bbs = grp.map(aabbOf);
+      const gl = Math.min.apply(null, bbs.map((q) => q.x0));
+      const gr = Math.max.apply(null, bbs.map((q) => q.x1));
+      const gb = Math.min.apply(null, bbs.map((q) => q.y0));
+      const gt = Math.max.apply(null, bbs.map((q) => q.y1));
+      const rcx = r.left + (M + grp[0].x + grp[0].w / 2) * k, rcy = r.top + (OH - BOT - BASE - (grp[0].y + grp[0].h / 2)) * k;
+      const ang0 = Math.atan2(x0 - rcx, -(y0 - rcy)) * 180 / Math.PI;
+      const r0 = grp[0].r || 0;
+      const TOPY = H - BASE;
+      let moved = false;
+      const mv = (ev) => {
+        const dx = (ev.clientX - x0) / k, dy = -(ev.clientY - y0) / k;
+        if (!moved) {
+          if (Math.hypot(dx, dy) < 3) return;
+          moved = true;
+          set({ hist: this.state.hist.concat([startStamps]).slice(-60), fut: [] });
+        }
+        const guides = [];
+        let next;
+        if (kind === 'move') {
+          const limX = (v) => Math.max(KEEP - gr, Math.min((W - KEEP) - gl, v));
+          const limY = (v) => Math.max(FLOORMIN + KEEP - gt, Math.min(TOPY - KEEP - gb, v));
+          let ddx = limX(dx);
+          let ddy = limY(dy);
+          if (mag) {
+            const b = snapEdges([gl + ddx, gr + ddx], ts);
+            if (b) { ddx += b.d; guides.push({ a: 'x', v: b.t }); }
+            const by = snapEdges([gb + ddy, gt + ddy], tsy);
+            if (by) { ddy += by.d; guides.push({ a: 'y', v: by.t }); }
+            ddx = limX(ddx);
+            ddy = limY(ddy);
+          }
+          next = list0.map((p) => {
+            if (ids.indexOf(p.id) < 0) return p;
+            return Object.assign({}, p, { x: Math.round(p.x + ddx), y: Math.round(p.y + ddy) });
+          });
+        } else if (kind === 'rotate') {
+          const p0 = grp[0];
+          const ang = Math.atan2(ev.clientX - rcx, -(ev.clientY - rcy)) * 180 / Math.PI;
+          let nr = r0 + (ang - ang0);
+          if (ev.shiftKey) nr = Math.round(nr / 15) * 15;
+          else if (mag) { const q15 = Math.round(nr / 15) * 15; if (Math.abs(nr - q15) < 3) nr = q15; }
+          next = list0.map((p) => (p.id === p0.id ? clampP(Object.assign({}, p, { r: normR(nr) })) : p));
+        } else {
+          const p0 = grp[0];
+          const hole = isHole(p0);
+          const minH = hole ? 13 : 26, minW = 8;
+          const prop = !!ev.shiftKey;
+          const a0 = p0.w / p0.h;
+          if (p0.r) {
+            const th = p0.r * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+            const ldx = dx * co - dy * si, ldy = dx * si + dy * co;
+            const hx = handle.indexOf('r') >= 0 ? 1 : (handle.indexOf('l') >= 0 ? -1 : 0);
+            const hy = handle.indexOf('t') >= 0 ? 1 : (handle === 'b' ? -1 : 0);
+            let nw = p0.w, nh = p0.h;
+            if (hx) nw = Math.max(minW, Math.min(W, p0.w + hx * ldx));
+            if (hy) nh = Math.max(minH, Math.min(MAXH, p0.h + hy * ldy));
+            if (prop) { if (hx && hy) { const f = Math.max(nw / p0.w, nh / p0.h); nw = p0.w * f; nh = p0.h * f; } else if (hx) nh = nw / a0; else nw = nh * a0; }
+            const fmax = Math.min(1, W / nw, MAXH / nh);
+            nw *= fmax; nh *= fmax;
+            const fmin = Math.max(1, minW / nw, minH / nh);
+            nw *= fmin; nh *= fmin;
+            const ox = hx * (nw - p0.w) / 2, oy = hy * (nh - p0.h) / 2;
+            const wx = ox * co + oy * si, wy = -ox * si + oy * co;
+            const ncx = p0.x + p0.w / 2 + wx, ncy = p0.y + p0.h / 2 + wy;
+            next = list0.map((p) => (p.id === p0.id ? clampP(Object.assign({}, p, { x: ncx - nw / 2, y: ncy - nh / 2, w: Math.round(nw), h: Math.round(nh) })) : p));
+          } else {
+            let x = p0.x, w = p0.w, h = p0.h, y = p0.y;
+            if (handle.indexOf('r') >= 0) {
+              let nr = p0.x + p0.w + dx;
+              if (mag && !prop) { const b = snapEdges([nr], ts); if (b) { nr += b.d; guides.push({ a: 'x', v: b.t }); } }
+              nr = Math.max(p0.x + minW, Math.min(p0.x + W, nr));
+              w = nr - p0.x;
+            }
+            if (handle.indexOf('l') >= 0) {
+              let nl = p0.x + dx;
+              if (mag && !prop) { const b = snapEdges([nl], ts); if (b) { nl += b.d; guides.push({ a: 'x', v: b.t }); } }
+              nl = Math.max(p0.x + p0.w - W, Math.min(p0.x + p0.w - minW, nl));
+              x = nl;
+              w = p0.x + p0.w - nl;
+            }
+            if (handle.indexOf('t') >= 0) {
+              let nt = p0.y + p0.h + dy;
+              if (mag && !prop) { const by = snapEdges([nt], tsy); if (by) { nt += by.d; guides.push({ a: 'y', v: by.t }); } }
+              h = Math.max(minH, Math.min(MAXH, nt - p0.y));
+            }
+            if (handle === 'b') {
+              let nb = p0.y + dy;
+              if (mag && !prop) { const by = snapEdges([nb], tsy); if (by) { nb += by.d; guides.push({ a: 'y', v: by.t }); } }
+              nb = Math.max(p0.y + p0.h - MAXH, Math.min(p0.y + p0.h - minH, nb));
+              h = Math.min(MAXH, p0.y + p0.h - nb);
+              y = p0.y + p0.h - h;
+            }
+            if (prop) {
+              const hz = handle.indexOf('r') >= 0 || handle.indexOf('l') >= 0;
+              const fromRight = handle.indexOf('l') >= 0;
+              let nw = hz ? w : h * a0, nh = hz ? w / a0 : h;
+              if (hz && handle.indexOf('t') >= 0) { const f = Math.max(w / p0.w, h / p0.h); nw = p0.w * f; nh = p0.h * f; }
+              const cxm = p0.x + p0.w / 2;
+              const maxW = W;
+              const maxH = MAXH;
+              const f1 = Math.min(1, maxW / nw, maxH / nh);
+              nw *= f1; nh *= f1;
+              const f2 = Math.max(1, minW / nw, minH / nh);
+              nw *= f2; nh *= f2;
+              w = nw; h = nh;
+              x = hz ? (fromRight ? p0.x + p0.w - w : p0.x) : cxm - w / 2;
+              y = handle === 'b' ? p0.y + p0.h - h : p0.y;
+            }
+            next = list0.map((p) => (p.id === p0.id ? Object.assign({}, p, { x: Math.round(x), w: Math.round(w), h: Math.round(h), y: Math.round(y) }) : p));
+          }
+        }
+        set({ stamps: Object.assign({}, this.state.stamps, { [sti]: next }), guides, saved: false });
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        set({ guides: [] });
+        if (!moved && clickId !== null && ids.length > 1 && !shift) set({ sels: [clickId] });
+      };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    };
+    const partDown = (id) => (e) => {
+      if (!e || typeof e.clientX !== 'number') { set({ sels: [id] }); return; }
+      if (e.stopPropagation) e.stopPropagation();
+      this._hitT = Date.now();
+      let ids = selIds;
+      if (e.shiftKey) {
+        if (ids.indexOf(id) >= 0) { set({ sels: ids.filter((q) => q !== id) }); return; }
+        ids = ids.concat([id]);
+        set({ sels: ids });
+      } else if (ids.indexOf(id) < 0) {
+        ids = [id];
+        set({ sels: ids });
+      }
+      beginDrag(e, 'move', ids, null, id, !!e.shiftKey);
+    };
+    const handleDown = (hn) => (e) => {
+      if (!e || typeof e.clientX !== 'number' || selIds.length !== 1) return;
+      if (e.stopPropagation) e.stopPropagation();
+      this._hitT = Date.now();
+      beginDrag(e, hn === 'rot' ? 'rotate' : 'resize', selIds, hn, null, false);
+    };
+    const ptRect = (p) => {
+      const a = aabbOf(p);
+      const bot = OH - (BOT + BASE + a.y0);
+      return { l: M + a.x0, r: M + a.x1, t: bot - (a.y1 - a.y0), b: bot };
+    };
+    const canvasDown = (e) => {
+      if (!e || typeof e.clientX !== 'number') return;
+      if (Date.now() - (this._hitT || 0) < 80) return;
+      const cv = byId('flat-canvas', e);
+      if (!cv) return;
+      const r = cv.getBoundingClientRect();
+      const k = r.width / (W + 2 * M) || 1;
+      const sx = (e.clientX - r.left) / k, sy = (e.clientY - r.top) / k;
+      const shift = !!e.shiftKey;
+      const base = shift ? selIds : [];
+      const list0 = A.slice();
+      let moved = false;
+      const mv = (ev) => {
+        const cx = (ev.clientX - r.left) / k, cy = (ev.clientY - r.top) / k;
+        if (!moved && Math.hypot(cx - sx, cy - sy) < 4) return;
+        moved = true;
+        const x0 = Math.min(sx, cx), x1 = Math.max(sx, cx), y0 = Math.min(sy, cy), y1 = Math.max(sy, cy);
+        const hit = list0.filter((p) => { const q = ptRect(p); return q.l < x1 && q.r > x0 && q.t < y1 && q.b > y0; }).map((p) => p.id);
+        set({ marq: { x0, y0, x1, y1 }, sels: base.concat(hit.filter((id) => base.indexOf(id) < 0)) });
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        set({ marq: null });
+        if (!moved && !shift) set({ sels: [] });
+      };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    };
+    this._cur = { copy: doCopy, cut: doCut, paste: doPaste, hasClip: !!clip, nsel: selIds.length, undo, redo, dup, remove: removeSel, nudge, rot: rotBy, clear: () => set({ sels: [] }), dropTile };
+
+    // ----- trace -----
+    const trData = this._tr || null;
+    const trKeyNow = [s.trKey, s.tth, s.tinv, s.tdet].join('|');
+    let trRes = null;
+    if (trData) {
+      if (!this._trc || this._trc.key !== trKeyNow) this._trc = { key: trKeyNow, res: this._computeTrace(trData, s.tth, s.tinv, s.tdet) };
+      trRes = this._trc.res;
+    }
+    const applyPreset = (arr) => {
+      let nid = s.nid;
+      const list = arr.map((p) => clampP(Object.assign({ id: ++nid, y: 0 }, p)));
+      putList(list, { sels: [], nid });
+    };
+    const useTrace = () => {
+      if (!trRes) return;
+      const aspect = trRes.bw / trRes.bh;
+      let h = Math.min(MAXH, s.trH * SC), w;
+      if (s.trKeep) { w = h * aspect; if (w > W) { w = W; h = w / aspect; } } else w = Math.max(40, Math.min(W, spanW));
+      const id = s.nid + 1;
+      const p = clampP({ id, t: 'trace', pts: trRes.norm, x: Math.round(spanX0 + (spanW - w) / 2), w: Math.round(w), h: Math.round(Math.max(26, h)), y: 0 });
+      putList(A.concat([p]), { sels: [id], nid: id });
+    };
+    const useDescribe = () => applyPreset([
+      { t: 'hill', x: spanX0, w: spanW, h: 120 },
+      { t: 'building', x: Math.round(spanX0 + spanW * 0.45), w: 52, h: 330 },
+      { t: 'window', x: Math.round(spanX0 + spanW * 0.45) + 12, w: 28, h: 40, y: 200 },
+      { t: 'window', x: Math.round(spanX0 + spanW * 0.45) + 12, w: 28, h: 40, y: 120 }
+    ]);
+
+    // ----- svg of a flat (for the ghosts and the 3D view) -----
+    const shapeEl = (p, B, ov) => {
+      const w = p.w, x = p.x, h = p.h, py = p.y || 0, bt = B - py;
+      const gt = geoT(p.t), pl = polyOf(p);
+      let el = '';
+      if (gt === 'hill') el = '<path d="M' + x + ',' + (bt + ov) + ' A' + (w / 2) + ',' + h + ' 0 0 1 ' + (x + w) + ',' + (bt + ov) + ' Z"/>';
+      else if (gt === 'building' || gt === 'bar' || gt === 'window') el = '<rect x="' + x + '" y="' + (bt - h) + '" width="' + w + '" height="' + (h + ov) + '"/>';
+      else if (gt === 'oval') el = '<ellipse cx="' + (x + w / 2) + '" cy="' + (bt - h / 2) + '" rx="' + (w / 2) + '" ry="' + (h / 2) + '"/>';
+      else if (gt === 'arch') {
+        const yb = bt, yt = yb - h, rr = Math.min(w / 2, h);
+        el = '<path d="M' + x + ',' + yb + ' L' + x + ',' + (yt + rr) + ' A' + (w / 2) + ',' + rr + ' 0 0 1 ' + (x + w) + ',' + (yt + rr) + ' L' + (x + w) + ',' + yb + ' Z"/>';
+      } else if (pl) el = '<polygon points="' + pl.map((q) => (x + q[0] * w).toFixed(1) + ',' + ((bt - h) + q[1] * h).toFixed(1)).join(' ') + '"/>';
+      return p.r ? '<g transform="rotate(' + p.r + ' ' + (x + w / 2) + ' ' + (bt - h / 2) + ')">' + el + '</g>' : el;
+    };
+    const svgFor = (i, color) => {
+      const B = H - BASE;
+      const use = runsOf(i);
+      const vb = [0, 0, W, H];
+      let sol = '';
+      let hol = '';
+      use.forEach((q) => { sol += '<rect x="' + (q.a * TH) + '" y="' + B + '" width="' + (q.n * TH) + '" height="' + BASE + '"/>'; });
+      (s.stamps[i] || []).forEach((p) => {
+        const hole = isHole(p);
+        const el = shapeEl(p, B, hole ? 0 : (p.y === 0 && !p.r ? 1 : 0));
+        if (hole) hol += el; else sol += el;
+      });
+      const clip = '<rect x="0" y="0" width="' + W + '" height="' + H + '"/>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vb[2] + '" height="' + H + '" viewBox="' + vb.join(' ') + '"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="white"/><g fill="black">' + hol + '</g></mask><clipPath id="c">' + clip + '</clipPath></defs><g clip-path="url(#c)"><g mask="url(#m)" fill="' + color + '">' + sol + '</g></g></svg>';
+      return "background-image: url('data:image/svg+xml," + encodeURIComponent(svg) + "'); background-size: 100% 100%; background-repeat: no-repeat; ";
+    };
+
+    // ----- canvas -----
+    const back = [];
+    back.push('position: absolute; left: 0; width: ' + M + 'px; top: 0; bottom: 0; background: #C9A877');
+    back.push('position: absolute; left: ' + (M + W) + 'px; width: ' + M + 'px; top: 0; bottom: 0; background: #C9A877');
+    back.push('position: absolute; left: 0; right: 0; bottom: 0; height: ' + BOT + 'px; background: #C9A877');
+    SLOTS.forEach((fc) => back.push('position: absolute; left: ' + (M + fc - FW / 2) + 'px; width: ' + FW + 'px; bottom: ' + (BOT - FLEN) + 'px; height: ' + FLEN + 'px; background: #8C6A43'));
+    [1, 2].forEach((k) => back.push('position: absolute; left: ' + (M + k * TH) + 'px; top: 0; bottom: ' + BOT + 'px; border-left: 2px dotted #CFC7A8'));
+
+    const items = [];
+    const cl = [];
+    const place = (sh, color, op, down) => {
+      const isH = sh.k === 'hole';
+      const clipped = !!(sh.pts || polys[geoT(sh.t)]);
+      const rot = rotCss(sh.r);
+      const box = (ex) => 'position: absolute; box-sizing: border-box; left: ' + (M + sh.gx - ex) + 'px; bottom: ' + (BOT + sh.b - ex) + 'px; width: ' + (sh.w + 2 * ex) + 'px; height: ' + (sh.h + 2 * ex) + 'px; ';
+      if (isH && clipped) cl.push({ style: box(2.5) + 'background: #55625A; pointer-events: none; ' + cssFor(sh.t, sh.pts) + rot, down: noop });
+      let css = box(0) + 'background: ' + (isH ? '#FFFDF6' : color) + '; opacity: ' + op + '; ' + cssFor(sh.t, sh.pts) + rot;
+      if (isH && !clipped) css += ' border: 2px dashed #55625A;';
+      css += down !== noop ? ' cursor: grab; pointer-events: auto;' : ' pointer-events: none;';
+      cl.push({ style: css, down });
+    };
+    // other flats, ghosted
+    for (let i = nSt - 1; i >= 0; i--) {
+      if (i === sti || !visible(i)) continue;
+      cl.push({ style: 'position: absolute; pointer-events: none; left: ' + M + 'px; bottom: ' + BOT + 'px; width: ' + W + 'px; height: ' + H + 'px; opacity: 0.2; ' + svgFor(i, tints[i], null), down: noop });
+    }
+    // turned-off thirds: hatched, no floor band there (parts may still reach in if they join the floor elsewhere)
+    const tags = [];
+    const tagCss = 'position: absolute; transform: translateX(-50%); font-weight: 700; font-size: 12px; color: #55625A; background: rgba(255,253,246,.92); padding: 2px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none; ';
+    let k0 = 0;
+    while (k0 < 3) {
+      if (cov[sti][k0]) { k0++; continue; }
+      let k1 = k0;
+      while (k1 < 3 && !cov[sti][k1]) k1++;
+      cl.push({ style: 'position: absolute; pointer-events: none; left: ' + (M + k0 * TH) + 'px; width: ' + ((k1 - k0) * TH) + 'px; top: 0; bottom: ' + BOT + 'px; background: repeating-linear-gradient(135deg, rgba(245,241,227,.93) 0 7px, rgba(207,199,168,.85) 7px 9px)', down: noop });
+      tags.push({ text: 'No floor here', style: tagCss + 'left: ' + (M + ((k0 + k1) / 2) * TH) + 'px; top: 8px' });
+      k0 = k1;
+    }
+    if (!hasRuns) tags.push({ text: 'No thirds are on. Turn one on in Layers.', style: tagCss + 'font-size: 14px; left: ' + (M + W / 2) + 'px; top: 40%' });
+
+    // this flat: base bands and parts
+    runs.forEach((r) => place({ k: 'base', t: 'base', gx: r.a * TH, w: r.n * TH, h: BASE, b: 0 }, tints[sti], 1, noop));
+    A.filter((p) => !isHole(p)).forEach((p) => { const ov = !p.r && p.y === 0 ? 1 : 0; place({ k: 'solid', t: p.t, pts: p.pts, r: p.r, gx: p.x, w: p.w, h: p.h + ov, b: BASE + p.y - ov }, tints[sti], 1, partDown(p.id)); });
+    A.filter(isHole).forEach((p) => place({ k: 'hole', t: p.t, pts: p.pts, r: p.r, gx: p.x, w: p.w, h: p.h, b: BASE + p.y }, tints[sti], 1, partDown(p.id)));
+
+    // ----- fingers, tabs and the checks that go with them -----
+    const solids = A.filter((p) => !isHole(p));
+    const holes = A.filter(isHole);
+    const runInfo = runs.map((r) => {
+      const ox = r.a * TH, pw = r.n * TH;
+      const slots = SLOTS.filter((x) => x >= ox && x <= ox + pw);
+      const leftWall = r.a === 0, rightWall = r.a + r.n === 3;
+      const ri0 = runs.indexOf(r);
+      const mine = an.comps.filter((c, ci) => ci > 0 && c.grounded && c.runs[ri0]);
+      const wl = Math.max.apply(null, [-1].concat(mine.map((c) => c.wl)));
+      const wr = Math.max.apply(null, [-1].concat(mine.map((c) => c.wr)));
+      const leftHost = (leftWall || wl >= tabH) && an.wallTopL >= tabH ? { h: an.wallTopL } : null;
+      const rightHost = (rightWall || wr >= tabH) && an.wallTopR >= tabH ? { h: an.wallTopR } : null;
+      const tabs = (wl >= tabH ? 1 : 0) + (wr >= tabH ? 1 : 0) + (leftWall && an.wallTopL >= tabH && wl < tabH ? 1 : 0) + (rightWall && an.wallTopR >= tabH && wr < tabH ? 1 : 0);
+      const bf = slots.length;
+      const ok = bf >= 1 || tabs >= 1;
+      const floats = bf === 0 && tabs === 0;
+      let text = runName(r) + ': ' + bf + ' bottom finger' + (bf === 1 ? '' : 's') + (bf === 0 ? ' (no floor slot under this part)' : '') + '. ';
+      if (leftWall || leftHost) text += leftHost ? 'Left top tab: yes. ' : 'Left top tab: no. ';
+      if (rightWall || rightHost) text += rightHost ? 'Right top tab: yes. ' : 'Right top tab: no. ';
+      if (!leftWall && !rightWall && !leftHost && !rightHost) text += 'Touches no wall. ';
+      if (floats) text += 'Nothing holds it up, so it would float. Turn on a third so it reaches a floor slot.';
+      else if (bf === 1) text += 'One finger in the floor slot holds a single third.';
+      return { r, ox, pw, slots, leftHost, rightHost, ok, floats, text };
+    });
+    runInfo.forEach((ri) => {
+      ri.slots.forEach((fc) => items.push({ style: 'position: absolute; left: ' + (M + fc - FW / 2) + 'px; bottom: ' + (BOT - FLEN) + 'px; width: ' + FW + 'px; height: ' + (FLEN + 2) + 'px; pointer-events: none; background: ' + tints[sti], down: noop }));
+      if (ri.leftHost) items.push({ style: 'position: absolute; left: ' + (M - EDGE) + 'px; bottom: ' + (BOT + BASE + ri.leftHost.h - 44) + 'px; width: ' + (EDGE + 1) + 'px; height: 36px; pointer-events: none; background: ' + tints[sti], down: noop });
+      if (ri.rightHost) items.push({ style: 'position: absolute; left: ' + (M + W - 1) + 'px; bottom: ' + (BOT + BASE + ri.rightHost.h - 44) + 'px; width: ' + (EDGE + 1) + 'px; height: 36px; pointer-events: none; background: ' + tints[sti], down: noop });
+    });
+
+
+    const AMBER = '#B7791F';
+    A.filter((p) => an.sus[p.id]).forEach((p) => {
+      const sh = rectOf(p), ab = aabbOf(p);
+      items.push({ style: 'position: absolute; box-sizing: border-box; pointer-events: none; left: ' + (M + sh.x - 2) + 'px; bottom: ' + (BOT + sh.b - 2) + 'px; width: ' + (sh.w + 4) + 'px; height: ' + (sh.h + 4) + 'px; border: 2px dotted ' + AMBER + ';' + rotCss(sh.r), down: noop });
+      if (ab.y0 > 6) items.push({ style: 'position: absolute; pointer-events: none; left: ' + (M + (ab.x0 + ab.x1) / 2 - 1) + 'px; bottom: ' + (BOT + BASE) + 'px; height: ' + (ab.y0 - 2) + 'px; border-left: 2px dotted ' + AMBER + '; opacity: .55', down: noop });
+      tags.push({ text: 'In the air', style: 'position: absolute; left: ' + Math.max(36, Math.min(W + 2 * M - 36, M + (ab.x0 + ab.x1) / 2)) + 'px; bottom: ' + (BOT + BASE + ab.y1 + 8) + 'px; transform: translateX(-50%); background: #FFF4DB; color: #8A5A12; border: 1px solid ' + AMBER + '; font-weight: 700; font-size: 11px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none' });
+    });
+    selSet.forEach((p) => {
+      const sh = rectOf(p);
+      items.push({ style: 'position: absolute; box-sizing: border-box; pointer-events: none; left: ' + (M + sh.x - 3) + 'px; bottom: ' + (BOT + sh.b - 3) + 'px; width: ' + (sh.w + 6) + 'px; height: ' + (sh.h + 6) + 'px; border: 2px dashed ' + accent + ';' + rotCss(sh.r), down: noop });
+    });
+    (s.guides || []).forEach((g) => {
+      if (g.a === 'x') items.push({ style: 'position: absolute; pointer-events: none; left: ' + (M + g.v) + 'px; top: 0; bottom: ' + BOT + 'px; border-left: 2px dashed ' + accent + '; opacity: .7', down: noop });
+      else items.push({ style: 'position: absolute; pointer-events: none; left: ' + M + 'px; width: ' + W + 'px; bottom: ' + (BOT + BASE + g.v) + 'px; border-top: 2px dashed ' + accent + '; opacity: .7', down: noop });
+    });
+    const lp = landingFor(s.ghost);
+    if (lp) {
+      const sh = rectOf(lp);
+      items.push({ style: 'position: absolute; box-sizing: border-box; pointer-events: none; left: ' + (M + sh.x) + 'px; bottom: ' + (BOT + sh.b) + 'px; width: ' + sh.w + 'px; height: ' + sh.h + 'px; border: 2px dashed ' + accent + '; background: ' + accent + '2E; ' + cssFor(lp.t), down: noop });
+    }
+    if (s.marq) {
+      const q = s.marq;
+      items.push({ style: 'position: absolute; box-sizing: border-box; pointer-events: none; left: ' + q.x0 + 'px; top: ' + q.y0 + 'px; width: ' + (q.x1 - q.x0) + 'px; height: ' + (q.y1 - q.y0) + 'px; border: 1.5px solid ' + accent + '; background: ' + accent + '22', down: noop });
+    }
+    const handles = [];
+    if (selP) {
+      const th = (selP.r || 0) * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+      const cxp = selP.x + selP.w / 2, cyp = selP.y + selP.h / 2;
+      const toCv = (lx, ly) => ({ l: M + cxp + lx * co + ly * si, b: BOT + BASE + cyp - lx * si + ly * co });
+      const hdefs = [['l', -1, 0, 'ew-resize'], ['r', 1, 0, 'ew-resize'], ['t', 0, 1, 'ns-resize'], ['tl', -1, 1, 'nwse-resize'], ['tr', 1, 1, 'nesw-resize'], ['b', 0, -1, 'ns-resize']];
+      const narrow = selP.w < 44, thinH = selP.h < 44, shiftT = selP.w < 60 || selP.h < 44;
+      hdefs.forEach((d) => {
+        let lx = d[1] * selP.w / 2, ly = d[2] * selP.h / 2;
+        if (narrow && d[0] === 'l') lx -= 10;
+        if (narrow && d[0] === 'r') lx += 10;
+        if (shiftT && d[0] === 't') ly += 14;
+        if (thinH && d[0] === 'b') ly -= 14;
+        const pt = toCv(lx, ly);
+        handles.push({
+          style: 'position: absolute; left: ' + (pt.l - 14) + 'px; bottom: ' + (pt.b - 14) + 'px; width: 28px; height: 28px; cursor: ' + d[3] + '; touch-action: none; background: linear-gradient(' + accent + ', ' + accent + ') center / 10px 10px no-repeat, linear-gradient(#fff, #fff) center / 14px 14px no-repeat',
+          down: handleDown(d[0])
+        });
+      });
+      let rly = selP.h / 2 + (shiftT ? 14 : 0) + 34;
+      if (toCv(0, rly).b - BOT - BASE > (H - BASE) - 18) rly = -(selP.h / 2) - (thinH ? 14 : 0) - 34;
+      const rp = toCv(0, rly);
+      handles.push({
+        style: 'position: absolute; box-sizing: border-box; left: ' + (rp.l - 14) + 'px; bottom: ' + (rp.b - 14) + 'px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid ' + accent + '; background: #fff; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center',
+        down: handleDown('rot')
+      });
+      handles.push({ style: 'position: absolute; box-sizing: border-box; pointer-events: none; left: ' + (rp.l - 4) + 'px; bottom: ' + (rp.b - 4) + 'px; width: 8px; height: 8px; border-radius: 50%; background: ' + accent, down: noop });
+    }
+    if (selSet.length) {
+      const rs = selSet.map(aabbOf);
+      const gx0 = Math.min.apply(null, rs.map((q) => q.x0)), gx1 = Math.max.apply(null, rs.map((q) => q.x1));
+      const gtop = BASE + Math.max.apply(null, rs.map((q) => q.y1));
+      const text = selP
+        ? (selP.w / SC).toFixed(1) + ' x ' + (selP.h / SC).toFixed(1) + ' in' + (selP.r ? ', ' + selP.r + ' deg' : '') + (selAb.y0 > 0.5 ? ', ' + (selAb.y0 / SC).toFixed(1) + ' up' : (selAb.y0 < -0.5 ? ', ' + (-selAb.y0 / SC).toFixed(1) + ' below floor' : ''))
+        : selSet.length + ' parts';
+      const cx = Math.max(60, Math.min(W + 2 * M - 60, M + (gx0 + gx1) / 2));
+      const pb = BOT + gtop + 40 > OH ? BOT + gtop - 34 : BOT + gtop + 12;
+      tags.push({ text, style: 'position: absolute; left: ' + cx + 'px; bottom: ' + pb + 'px; transform: translateX(-50%); background: #1E2B24; color: #fff; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none' });
+    }
+
+    // ----- checks -----
+    const thin = [];
+    const inside = [];
+    solids.forEach((p) => {
+      if (p.w < MINW) thin.push(names[p.id] + ' is ' + inch(p.w) + ' wide');
+    });
+    holes.forEach((h) => {
+      if (an.notch[h.id]) { inside.push(names[h.id] + ' reaches past the edge of the solid parts, so it would cut a notch'); return; }
+      const host = solids.find((p) => hostTypes.indexOf(p.t) >= 0 && !p.r && !h.r && h.x >= p.x && h.x + h.w <= p.x + p.w && h.y >= p.y && h.y + h.h <= p.y + bodyH(p));
+      if (!host) return;
+      const gaps = [h.x - host.x, host.x + host.w - (h.x + h.w), host.y + bodyH(host) - (h.y + h.h)].concat(host.y > 0 ? [h.y - host.y] : []);
+      if (Math.min.apply(null, gaps) < MINW) thin.push(names[h.id] + ' leaves a ' + inch(Math.max(0, Math.min.apply(null, gaps))) + ' strip in ' + names[host.id]);
+    });
+    const fingerOk = runInfo.every((ri) => ri.ok);
+    const fingerText = (runs.length > 1 ? 'Two separate pieces on this layer, each with its own fingers. ' : '') + runInfo.map((ri) => ri.text).join(' ');
+    const checks = [
+      { label: 'Joined to floor or wall', ok: hasRuns && solids.length > 0 && an.count === 0, ok_t: 'Every part joins the floor or a wall, directly or through the parts it touches.', bad_t: an.count === 0 ? 'Nothing to cut yet. Add a part that reaches a third that is turned on.' : an.islands.map((ids) => ids.map((id) => names[id]).join(' + ')).join('; ') + ' hang in the air. Nothing joins ' + (an.count === 1 && an.islands[0].length === 1 ? 'it' : 'them') + ' to the floor or a wall, so it would drop out when cut. Slide it onto a part that does reach the floor, or let it touch a wall edge near the top to get a side tab.' },
+      { label: 'Thin parts', ok: thin.length === 0, ok_t: 'Nothing under 0.5 in wide.', bad_t: thin.join('. ') + '. The laser can cut it, but it will snap. Minimum 0.5 in is a placeholder until the test cut.' },
+      { label: 'Openings', ok: inside.length === 0, ok_t: 'Every cutout sits inside solid parts.', bad_t: inside.join('. ') + '.' },
+      { label: 'Fingers and tabs', ok: fingerOk && hasRuns, ok_t: fingerText, bad_t: fingerText }
+    ].map((k) => ({ label: k.label, status: k.ok ? 'Pass' : 'Look', cls: k.ok ? 's-done' : 's-prog', text: hasRuns ? (k.ok ? k.ok_t : k.bad_t) : 'No thirds are on for this flat.' }));
+
+    const partChips = A.map((p) => { const on = selIds.indexOf(p.id) >= 0; return { name: names[p.id], on, cls: on ? 'chip on' : 'chip', pick: () => set({ sels: [p.id] }) }; });
+
+    // ----- guest view (CSS 3D) -----
+    const FR = 300, FF = 14;
+    const ortho = s.lens === 'ortho';
+    const yr = s.yaw * Math.PI / 180, pr = s.pitch * Math.PI / 180;
+    const e01 = ortho ? 0 : s.ex / 100;
+    const Dp = 468 * (1 + 0.7 * e01);
+    const Pd = Dp * (3.4 - 2.4 * e01);
+    const proj = (x, y, z, k) => {
+      const x1 = x * Math.cos(yr) + z * Math.sin(yr);
+      const z1 = -x * Math.sin(yr) + z * Math.cos(yr);
+      const y2 = y * Math.cos(pr) - z1 * Math.sin(pr);
+      const z2 = y * Math.sin(pr) + z1 * Math.cos(pr);
+      return { sx: k * x1, sy: k * y2, d: z2 };
+    };
+    let kk;
+    if (ortho) {
+      let mx = 1, my = 1;
+      [-1, 1].forEach((a) => [-1, 1].forEach((b) => [-1, 1].forEach((c2) => {
+        const p = proj(a * W / 2, b * H / 2, c2 * Dp / 2, 1);
+        mx = Math.max(mx, Math.abs(p.sx)); my = Math.max(my, Math.abs(p.sy));
+      })));
+      kk = ((FR - 24) / 2) / Math.max(mx, my);
+    } else {
+      kk = ((FR - 72) * (Pd - Dp / 2)) / (W * Pd);
+    }
+    const zOf = (i) => Dp / 2 - (depOf(i) / 18) * Dp + i * 0.4;
+    const dark = ['#142A20', '#2B4D3A', '#58806A', '#7A4630'];
+    const grid = 'background-image: linear-gradient(rgba(90,70,40,.22) 2px, transparent 2px), linear-gradient(90deg, rgba(90,70,40,.22) 2px, transparent 2px); background-size: 52px 52px; ';
+    const plane = (w, h, tr, bg, extra) => 'position: absolute; box-sizing: border-box; left: ' + (-w / 2) + 'px; top: ' + (-h / 2) + 'px; width: ' + w + 'px; height: ' + h + 'px; transform: ' + tr + '; ' + bg + (extra || '');
+    const planes = [];
+    planes.push(plane(W, Dp, 'translateY(' + (H / 2) + 'px) rotateX(90deg)', 'background-color: #B89F6B; ' + grid));
+    planes.push(plane(W, H, 'translateZ(' + (-Dp / 2) + 'px)', 'background-color: ' + WALL + '; ' + grid));
+    planes.push(plane(W, Dp, 'translateY(' + (H / 2 - FF) + 'px) rotateX(90deg)', 'background-color: #C9A877;'));
+    const sideView = ortho && Math.abs(s.yaw) >= 45;
+    if (!(ortho && s.yaw > 60)) planes.push(plane(Dp, H, 'translateX(' + (-W / 2) + 'px) rotateY(90deg)', 'background-color: rgba(217,194,143,.5); ' + grid, 'border: 2px solid rgba(140,106,67,.6);'));
+    if (!(ortho && s.yaw < -60)) planes.push(plane(Dp, H, 'translateX(' + (W / 2) + 'px) rotateY(90deg)', 'background-color: rgba(217,194,143,.5); ' + grid, 'border: 2px solid rgba(140,106,67,.6);'));
+    if (!(ortho && s.pitch < -60)) planes.push(plane(W, Dp, 'translateY(' + (-H / 2) + 'px) rotateX(90deg)', 'background-color: rgba(217,194,143,.18);', 'border: 2px solid rgba(140,106,67,.5);'));
+    for (let i = nSt - 1; i >= 0; i--) {
+      if (!visible(i)) continue;
+      const z = zOf(i);
+      if (runsOf(i).length || (s.stamps[i] || []).length) {
+        planes.push(plane(W, H, 'translate3d(0px, ' + (-FF) + 'px, ' + (z - 6) + 'px)', svgFor(i, dark[i])));
+        planes.push(plane(W, H, 'translate3d(0px, ' + (-FF) + 'px, ' + z + 'px)', svgFor(i, tints[i]), 'filter: drop-shadow(0 0 ' + (i === sti ? 7 : 1.5) + 'px ' + (i === sti ? accent : 'rgba(0,0,0,.45)') + ');'));
+      }
+      runsOf(i).forEach((r) => {
+        const pw = r.n * TH;
+        const x = r.a * TH + pw / 2 - W / 2;
+        if (ortho) {
+          planes.push(plane(pw, 36, 'translate3d(' + x + 'px, ' + (H / 2 - FF - 1) + 'px, ' + z + 'px) rotateX(90deg)', 'background-color: ' + tints[i] + '; opacity: ' + (i === sti ? 0.95 : 0.55) + ';', i === sti ? 'border: 2px solid ' + accent + ';' : ''));
+          if (sideView) planes.push(plane(36, 100, 'translate3d(' + x + 'px, ' + (H / 2 - FF - 50) + 'px, ' + z + 'px) rotateY(90deg)', 'background-color: ' + tints[i] + '; opacity: ' + (i === sti ? 0.9 : 0.5) + ';', i === sti ? 'border: 2px solid ' + accent + ';' : ''));
+        }
+      });
+    }
+    const stageStyle = 'position: absolute; left: 0; top: 0; right: 0; bottom: 0;' + (ortho ? '' : ' perspective: ' + (kk * Pd).toFixed(1) + 'px;') + ' perspective-origin: 50% 50%';
+    const sceneStyle = 'position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: ' + (s.dragging ? 'none' : 'transform .25s') + '; transform: scale3d(' + kk.toFixed(4) + ', ' + kk.toFixed(4) + ', ' + kk.toFixed(4) + ') rotateX(' + s.pitch + 'deg) rotateY(' + s.yaw + 'deg)';
+    const previewFrame = 'position: relative; width: ' + (FR + 4) + 'px; height: ' + (FR + 4) + 'px; overflow: hidden; border-radius: 10px; border: 2px solid #8C6A43; box-sizing: border-box; background: #EFE9D2; cursor: ' + (s.dragging ? 'grabbing' : 'grab') + '; touch-action: none; user-select: none; transition: filter .2s; filter: ' + (s.squint ? 'blur(3px) grayscale(1) contrast(1.9)' : 'none');
+    const viewDefs = ortho ? [['Front', 0, 0], ['Side', -90, 0], ['Plan', 0, -90], ['Angle', 30, -28]] : [['Guest view', 0, 0], ['Peek left', 32, -8], ['Peek right', -32, -8], ['From above', 0, -38]];
+    const views = viewDefs.map((v) => {
+      const on = s.yaw === v[1] && s.pitch === v[2];
+      return { name: v[0], on, cls: on ? 'tab on' : 'tab', pick: () => set({ yaw: v[1], pitch: v[2] }) };
+    });
+    const lensOpts = [['persp', 'Perspective', 0, 0], ['ortho', 'Orthographic', 30, -28]].map((l) => ({
+      name: l[1], on: s.lens === l[0], cls: s.lens === l[0] ? 'tab on' : 'tab', pick: () => set({ lens: l[0], yaw: l[2], pitch: l[3] })
+    }));
+    const numFromEv = (ev, d) => { const v = parseFloat(ev && ev.target ? ev.target.value : d); return isNaN(v) ? d : v; };
+    const numFrom = (ev, d) => { const v = parseFloat(ev && ev.target ? ev.target.value : d); return isNaN(v) ? d : v; };
+
+    // screen-space vector for one scene unit of depth toward the guest (orthographic only)
+    const vx = kk * Math.sin(yr), vy = -kk * Math.cos(yr) * Math.sin(pr);
+    const slidable = ortho && !s.snap && (vx * vx + vy * vy) >= (0.15 * kk) * (0.15 * kk);
+    const quadsFor = (i) => {
+      const z = zOf(i), yt = -FF - H / 2, yb = -FF + H / 2, yf = H / 2 - FF - 1;
+      const out = [];
+      const rr = runsOf(i);
+      const xs = rr.reduce((a, r) => a.concat([r.a * TH, (r.a + r.n) * TH]), []).concat((s.stamps[i] || []).reduce((a, p) => { const ab = aabbOf(p); return a.concat([ab.x0, ab.x1]); }, []));
+      if (xs.length) {
+        const f0 = Math.min.apply(null, xs) - W / 2, f1 = Math.max.apply(null, xs) - W / 2;
+        out.push([[f0, yt, z], [f1, yt, z], [f1, yb, z], [f0, yb, z]]);
+      }
+      rr.forEach((r) => {
+        const x0 = r.a * TH - W / 2, x1 = x0 + r.n * TH;
+        out.push([[x0, yf, z - 18], [x1, yf, z - 18], [x1, yf, z + 18], [x0, yf, z + 18]]);
+        const xc = (x0 + x1) / 2, ys = H / 2 - FF - 100, ye = H / 2 - FF;
+        out.push([[xc, ys, z - 18], [xc, ys, z + 18], [xc, ye, z + 18], [xc, ye, z - 18]]);
+      });
+      return out;
+    };
+    const inQuad = (pt, q) => {
+      let area = 0, pos = false, neg = false;
+      for (let a = 0; a < 4; a++) {
+        const p1 = q[a], p2 = q[(a + 1) % 4];
+        area += p1.sx * p2.sy - p2.sx * p1.sy;
+        const cr = (p2.sx - p1.sx) * (pt.y - p1.sy) - (p2.sy - p1.sy) * (pt.x - p1.sx);
+        if (cr > 0) pos = true;
+        if (cr < 0) neg = true;
+      }
+      return Math.abs(area / 2) > 3 && !(pos && neg);
+    };
+    const pickFlat = (e) => {
+      const fr = e.currentTarget.getBoundingClientRect();
+      const kf = fr.width / (FR + 4) || 1;
+      const pt = { x: (e.clientX - fr.left) / kf - (FR + 4) / 2, y: (e.clientY - fr.top) / kf - (FR + 4) / 2 };
+      let hitSel = false, best = null;
+      actIdx.forEach((i) => {
+        if (!visible(i)) return;
+        quadsFor(i).forEach((q) => {
+          const pq = q.map((c2) => proj(c2[0], c2[1], c2[2], kk));
+          if (inQuad(pt, pq)) {
+            if (i === sti) hitSel = true;
+            const d = pq.reduce((m, c2) => m + c2.d, 0) / 4;
+            if (!best || d > best.d) best = { i, d };
+          }
+        });
+      });
+      return hitSel ? sti : (best ? best.i : null);
+    };
+
+    const dragStart = (e) => {
+      if (!e) return;
+      if (ortho && typeof e.clientX === 'number') {
+        const flat = pickFlat(e);
+        if (flat !== null) {
+          if (flat !== sti) set({ st: flat, sels: [] });
+          if (!slidable) return;
+          const fr = e.currentTarget.getBoundingClientRect();
+          const kf = fr.width / (FR + 4) || 1;
+          const x0 = e.clientX, y0 = e.clientY;
+          const d0 = depOf(flat);
+          const others = actIdx.filter((j) => j !== flat).map(depOf);
+          const lo = Math.max.apply(null, [1].concat(others.filter((d) => d < d0).map((d) => d + 0.5)));
+          const hi = Math.min.apply(null, [17].concat(others.filter((d) => d > d0).map((d) => d - 0.5)));
+          const vv = vx * vx + vy * vy;
+          const mv2 = (ev) => {
+            const dz = ((((ev.clientX - x0) / kf) * vx) + (((ev.clientY - y0) / kf) * vy)) / vv;
+            const nd = Math.max(lo, Math.min(hi, Math.round((d0 - dz / SC) * 10) / 10));
+            const dp = this.state.dep.slice();
+            dp[flat] = nd;
+            set({ dep: dp, saved: false, dragging: true });
+          };
+          const up2 = () => {
+            window.removeEventListener('pointermove', mv2);
+            window.removeEventListener('pointerup', up2);
+            window.removeEventListener('pointercancel', up2);
+            set({ dragging: false });
+          };
+          window.addEventListener('pointermove', mv2);
+          window.addEventListener('pointerup', up2);
+          window.addEventListener('pointercancel', up2);
+          if (e.preventDefault) e.preventDefault();
+          return;
+        }
+      }
+      const yMax = ortho ? 90 : 70, pMin = ortho ? -90 : -55, pMax = ortho ? 20 : 12;
+      this._drag = { x: e && typeof e.clientX === 'number' ? e.clientX : null, y: e && typeof e.clientY === 'number' ? e.clientY : null, yaw: s.yaw, pitch: s.pitch };
+      const mv = (ev) => {
+        const d = this._drag;
+        if (!d) return;
+        if (d.x === null) { d.x = ev.clientX; d.y = ev.clientY; return; }
+        set({
+          yaw: Math.max(-yMax, Math.min(yMax, Math.round(d.yaw + (ev.clientX - d.x) * 0.4))),
+          pitch: Math.max(pMin, Math.min(pMax, Math.round(d.pitch - (ev.clientY - d.y) * 0.3)))
+        });
+      };
+      const up = () => {
+        this._drag = null;
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        set({ dragging: false });
+      };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+      set({ dragging: true });
+      if (e && e.preventDefault) e.preventDefault();
+    };
+    const toggleFour = () => {
+      if (s.four) set({ four: false, st: Math.min(s.st, 2), sels: [] });
+      else set({ four: true, st: 3, sels: [], vis: s.vis.map((v, i) => (i === 3 ? true : v)), solo: null });
+    };
+    let dragNote;
+    if (!ortho) dragNote = 'Drag the box to orbit. Pick a flat in Layers to edit it.';
+    else if (s.snap) dragNote = 'Pre-cut stations are on, so flats cannot slide. Turn that off in Box settings to drag them. You can still click a flat to select it.';
+    else if (!slidable) dragNote = 'Facing straight on, flats overlap. Choose Side, Plan or Angle, then drag a flat toward or away from the guest.';
+    else dragNote = 'Click a flat to select it, then drag it toward or away from the guest. Drag empty space to turn the view.';
+
+    const STEP = 13;
+    const bits = cov[sti].map((v) => (v ? 1 : 0)).join('');
+    const file = stDef[sti].name.toLowerCase() + '-thirds-' + bits + '.svg';
+    const stageW = (W + 2 * M) * zoom, stageH = OH * zoom;
+
+    return {
+      accent,
+      savedCls: s.saved ? 's-done' : 's-none',
+      savedLabel: s.saved ? 'Saved: 02 Theming / Flats / ' + file : 'Not saved yet',
+      save: () => { if (hasRuns) set({ saved: true }); },
+      stations, addOpts, layerChips,
+      layersOpen: s.layersOpen, layersClosed: !s.layersOpen,
+      toggleLayers: () => set({ layersOpen: !s.layersOpen }),
+      chevStyle: 'flex: none; transition: transform .15s; transform: rotate(' + (s.layersOpen ? 90 : 0) + 'deg)',
+      layersNote: s.layersOpen ? 'Top is nearest the guest' : 'Show settings',
+      hasSus: susIds.length > 0,
+      susNote: susIds.length + (susIds.length === 1 ? ' part hangs' : ' parts hang') + ' in the air',
+      snap: s.snap, toggleSnap: () => set({ snap: !s.snap, st: Math.min(s.st, 2) }),
+      specNote: 'Floor spec (first draft, confirm at the test cut): 3 floor slots, one at the center of each third. One finger holds a single third; wider flats get one per third. A layer can have two separate pieces. Stations sit 4, 9 and 14 in from the front.',
+      toggleFour, fourDisabled: s.snap && !s.four,
+      fourLabel: s.four ? 'Remove the 4th flat' : 'Add a 4th flat',
+      fourNote: s.snap ? 'Turn off the pre-cut snap to use a 4th flat.' : (s.four ? 'Stretch option, custom-cut only. Drag it in the guest view or use its depth slider.' : 'Stretch option for small groups. A 4th flat needs its own wall notches and floor slots, so it is custom-cut only.'),
+      pieceTitle,
+      methods, isStamp: s.method === 0, isTrace: s.method === 1, isDraw: s.method === 2, isImport: s.method === 3,
+      pickFile: (ev) => this._pickFile(ev), pasteBtn: () => this._pasteBtn(),
+      samples: [['Skyline', 'skyline'], ['Pine tree', 'pine'], ['Castle', 'castle']].map((q) => ({ name: q[0], pick: () => this._sample(q[1]) })),
+      hasTrace: !!trData, noTrace: !trData, traceErr: s.trErr,
+      traceImg: trData ? 'width: 100%; border: 2px solid #1E2B24; border-radius: 10px; box-sizing: border-box; background-color: #fff; background-repeat: no-repeat; background-position: center; background-size: 100% 100%; aspect-ratio: ' + trData.w + ' / ' + trData.h + "; background-image: url('" + trData.url + "')" : 'display: none',
+      traceOut: trData ? 'width: 100%; border: 2px solid #1E2B24; border-radius: 10px; box-sizing: border-box; background-color: #FFFDF6; background-repeat: no-repeat; background-position: center; background-size: 100% 100%; aspect-ratio: ' + trData.w + ' / ' + trData.h + "; background-image: url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + trData.w + ' ' + trData.h + '"><polygon points="' + (trRes ? trRes.px.map((q) => (q[0] + 0.5).toFixed(1) + ',' + (q[1] + 0.5).toFixed(1)).join(' ') : '') + '" fill="' + accent + '" fill-opacity="0.85" stroke="#1E2B24" stroke-width="1"/></svg>') + "')" : 'display: none',
+      invOpts: [['Dark is the shape', false], ['Light is the shape', true]].map((o) => ({ name: o[0], on: s.tinv === o[1], cls: s.tinv === o[1] ? 'mini on' : 'mini', pick: () => set({ tinv: o[1] }) })),
+      tth: s.tth, tthText: Math.round(s.tth * 100) + ' percent',
+      setTth: (ev) => set({ tth: numFromEv(ev, s.tth) }),
+      tdet: s.tdet, tdetText: s.tdet < 0.35 ? 'Smooth' : (s.tdet > 0.7 ? 'Detailed' : 'Medium'),
+      setTdet: (ev) => set({ tdet: numFromEv(ev, s.tdet) }),
+      traceCount: trRes ? 'Outline has ' + trRes.n + ' points.' : 'The app found no shape at this threshold. Move the slider or switch dark and light.',
+      noTraceShape: !trRes,
+      trH: s.trH, trHText: s.trH.toFixed(1) + ' in tall',
+      setTrH: (ev) => set({ trH: numFromEv(ev, s.trH) }),
+      trKeep: s.trKeep, toggleKeep: () => set({ trKeep: !s.trKeep }),
+      useTrace, useDescribe,
+      doCut, doCopy, doPaste, noClip: !clip,
+      sendOpts: order.filter((i) => i !== sti).map((i) => ({ name: shortName[i], full: 'Move the selected shapes to the ' + stDef[i].name + ' flat', pick: () => sendTo(i) })),
+      rotL: () => rotBy(-15), rotR: () => rotBy(15), turn90: () => rotBy(90), toggleCut, cutLabel,
+      basicOpts, premadeOpts,
+      stageWrap: 'position: relative; flex: none; width: ' + stageW + 'px; height: ' + stageH + 'px; max-width: 100%',
+      cl, clipWrap: 'position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; clip-path: inset(0px ' + M + 'px ' + BOT + 'px ' + M + 'px)',
+      canvasStyle: 'touch-action: none; user-select: none; -webkit-user-select: none; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(' + zoom + '); width: ' + (W + 2 * M) + 'px; height: ' + OH + 'px; background-color: #FFFDF6; background-image: linear-gradient(#EFE9D2 1px, transparent 1px), linear-gradient(90deg, #EFE9D2 1px, transparent 1px); background-size: ' + SC + 'px ' + SC + 'px; background-position: ' + M + 'px ' + (OH - H) + 'px; box-shadow: 0 0 0 1px #D9D2B8; border-radius: 6px; overflow: hidden',
+      back, items, handles, tags, canvasDown,
+      partChips, hasSel: selIds.length > 0, noSel: selIds.length === 0, selText, selIsHole: !!selP && isHole(selP),
+      undo, redo, dup, noUndo: s.hist.length === 0, noRedo: s.fut.length === 0,
+      mag: s.mag, toggleMag: () => set({ mag: !s.mag }),
+      hasGhost: !!s.ghost,
+      ghostStyle: (() => {
+        const g = s.ghost;
+        const d = g ? addDefs.find((q) => q.t === g.t) : null;
+        if (!d) return 'display: none';
+        const hole = d.t === 'window' || d.t === 'arch';
+        return 'position: absolute; z-index: 50; pointer-events: none; box-sizing: border-box; left: ' + (g.rx - d.w * zoom / 2) + 'px; top: ' + (g.ry - d.h * zoom / 2) + 'px; width: ' + (d.w * zoom) + 'px; height: ' + (d.h * zoom) + 'px; opacity: ' + (g.over ? 0.35 : 0.6) + '; background: ' + (hole ? '#FFFDF6; border: 2px dashed #55625A' : tints[sti]) + '; ' + cssFor(d.t);
+      })(),
+      moveLeft: upd((p) => Object.assign({}, p, { x: p.x - STEP })),
+      moveRight: upd((p) => Object.assign({}, p, { x: p.x + STEP })),
+      wider: upd((p) => Object.assign({}, p, { w: p.w + STEP })),
+      narrower: upd((p) => Object.assign({}, p, { w: p.w - STEP })),
+      taller: upd((p) => Object.assign({}, p, { h: p.h + SC })),
+      shorter: upd((p) => Object.assign({}, p, { h: p.h - SC })),
+      raise: upd((p) => Object.assign({}, p, { y: p.y + STEP })),
+      lower: upd((p) => Object.assign({}, p, { y: p.y - STEP })),
+      removeSel,
+      planes, previewFrame, stageStyle, sceneStyle, views, lensOpts, dragStart, dragNote,
+      lensShort: ortho ? 'Orthographic' : 'Perspective', isPersp: !ortho,
+      ex: s.ex, exText: s.ex + ' of 100',
+      setEx: (ev) => set({ ex: numFrom(ev, s.ex) }),
+      depLine: stDef[sti].name + ' flat: ' + depOf(sti).toFixed(1) + ' in from the front',
+      squint: s.squint, toggleSquint: () => set({ squint: !s.squint }),
+      checks
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storybox Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F1E3;font-family:'DM Sans',system-ui,sans-serif;color:#1E2B24}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;color:#1E2B24}
+p{margin:0}
+.card{background:#FFFDF6;border:1px solid #D9D2B8;border-radius:16px;padding:20px;box-sizing:border-box}
+.lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#55625A;font-weight:700}
+.muted{color:#55625A;font-size:14px;line-height:1.45}
+.btn{font:inherit;font-weight:700;border-radius:999px;border:2px solid #1E2B24;background:transparent;color:#1E2B24;padding:0 20px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.chip{font:inherit;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;min-height:44px;border-radius:12px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:pointer;text-align:left;box-sizing:border-box}
+.chip.on{border-color:var(--accent);background:#E3F0E6;box-shadow:inset 0 0 0 1px var(--accent)}
+.chip small{display:block;color:#55625A;font-size:12px}
+.nav{font:inherit;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;min-height:48px;border-radius:12px;border:2px solid transparent;background:transparent;color:#1E2B24;cursor:pointer;box-sizing:border-box}
+.nav.on{background:#FFFDF6;border-color:var(--accent)}
+.nav small{display:block;color:#55625A;font-size:12px}
+.field{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:10px;border:2px solid #CFC7A8;background:#fff;color:#1E2B24}
+.stepper{display:inline-flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:2px solid #1E2B24;background:#fff;font:inherit;font-size:20px;font-weight:700;color:#1E2B24;cursor:pointer}
+.stepper b{min-width:64px;text-align:center;font-size:18px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.s-done{background:#2C6B4B;color:#fff}
+.s-prog{background:#F0C85A;color:#1E2B24}
+.s-none{background:transparent;color:#55625A;border:1.5px dashed #8A9489}
+.chk{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:#2C6B4B}
+:focus-visible{outline:3px solid #2F7F86;outline-offset:2px}
+</style>
+</helmet>
+
+<div style="--accent: {{accent}}; min-height: 1000px; box-sizing: border-box; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto">
+
+<!-- HEADER -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="6" fill="#2C6B4B"/><rect x="11" y="11" width="18" height="18" rx="2" fill="#F0C85A"/><path d="M11 29 L20 18 L29 29 Z" fill="#2C6B4B"/></svg>
+<div>
+<h1 style="font-size: 26px">Storybox Studio</h1>
+<p class="muted">Winterm 2027 &middot; An Imagineering Design Lab</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span class="muted">Signed in as [STUDENT NAME]</span>
+<button type="button" class="{{ studentTabCls }}" onClick="{{ showStudent }}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 2px solid #1E2B24; {{ studentTabStyle }}">Student view</button>
+<button type="button" class="{{ teacherTabCls }}" onClick="{{ showTeacher }}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 2px solid #1E2B24; {{ teacherTabStyle }}">Teacher view</button>
+</div>
+</div>
+
+<!-- STUDENT VIEW -->
+<sc-if value="{{ isStudent }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<!-- LEFT NAV -->
+<nav aria-label="Your week" style="flex: 0 0 240px; display: flex; flex-direction: column; gap: 6px">
+<p class="lab" style="padding: 0 12px 6px">Your week</p>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="7">
+<button type="button" class="{{ n.cls }}" onClick="{{ n.go }}">
+<span style="{{ n.dot }}"></span>
+<span><small>{{ n.day }}</small>{{ n.label }}</span>
+</button>
+</sc-for>
+<div class="card" style="margin-top: 12px; padding: 14px">
+<p class="lab">Soft locks</p>
+<p class="muted" style="margin-top: 6px">Jump ahead any time. The app will nudge you, never block you.</p>
+</div>
+</nav>
+
+<!-- MAIN -->
+<main style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{ hasNudge }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #FBEBB5; border: 2px solid #E0B83F; border-radius: 12px; padding: 10px 14px">
+<p style="font-size: 14px">{{ nudge }}</p>
+<button type="button" class="btn" onClick="{{ dismissNudge }}" style="min-height: 36px; padding: 0 14px">Got it</button>
+</div>
+</sc-if>
+
+<!-- SCREEN HEADER: the three questions -->
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div>
+<p class="lab">{{ meta.day }}</p>
+<h2 style="font-size: 30px; margin-top: 4px">{{ meta.title }}</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div><p class="lab">You are deciding</p><p style="font-size: 14px; margin-top: 4px">{{ meta.decide }}</p></div>
+<div><p class="lab">You will see change</p><p style="font-size: 14px; margin-top: 4px">{{ meta.change }}</p></div>
+<div><p class="lab">Saved to Drive</p><p style="font-size: 14px; margin-top: 4px">{{ meta.saved }}</p></div>
+</div>
+</div>
+
+<!-- DAY 1: STORY -->
+<sc-if value="{{ isStory }}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 16px">
+<h3 style="font-size: 20px">Pick a story world (or make your own)</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ worlds }}" as="w" hint-placeholder-count="5">
+<button type="button" class="{{ w.cls }}" onClick="{{ w.pick }}" aria-pressed="{{ w.on }}">{{ w.name }}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<div><label class="lab" for="q1">Who or what lives here?</label><textarea id="q1" class="field" rows="3" style="margin-top: 6px" placeholder="Type here"></textarea></div>
+<div><label class="lab" for="q2">What is the one big moment?</label><textarea id="q2" class="field" rows="3" style="margin-top: 6px" placeholder="Type here"></textarea></div>
+<div><label class="lab" for="q3">What should a guest feel?</label><textarea id="q3" class="field" rows="3" style="margin-top: 6px" placeholder="Type here"></textarea></div>
+</div>
+<div><label class="lab" for="q4">Why this one? (one line, saved to your reflection)</label><input id="q4" class="field" style="margin-top: 6px" placeholder="Because..."></div>
+</div>
+<div class="card" style="background: #1F3A2D; border-color: #1F3A2D; display: flex; flex-direction: column; gap: 6px; min-height: 140px; justify-content: center">
+<p class="lab" style="color: #BFE0C9">Title card (preview)</p>
+<h2 style="color: #FFF6D8; font-size: 36px">[YOUR STORYBOX TITLE]</h2>
+<p style="color: #E3F0E6">{{ worldName }}</p>
+</div>
+</sc-if>
+
+<!-- DAY 2: THEMING AND FLATS -->
+<sc-if value="{{ isTheme }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ tiers }}" as="t" hint-placeholder-count="3">
+<button type="button" class="{{ t.cls }}" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}"><span><b>{{ t.name }}</b><small>{{ t.note }}</small></span></button>
+</sc-for>
+</div>
+
+<sc-if value="{{ tierGuided }}" hint-placeholder-val="{{ true }}">
+<p class="muted">Guided: the app builds a standard box from your choices. Everything on the faces and in the flats is still yours.</p>
+</sc-if>
+<sc-if value="{{ tierRemix }}" hint-placeholder-val="{{ false }}">
+<p class="muted">Remix: change the numbers and the app re-checks the fit as you go.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span class="chip" style="cursor: default">Joint style: finger</span>
+<span class="chip" style="cursor: default">Opening: side</span>
+<span class="chip" style="cursor: default">Extra cutouts: [ADD]</span>
+<span class="chip" style="cursor: default">Panel proportions: 24 x 24 in</span>
+</div>
+</sc-if>
+<sc-if value="{{ tierFree }}" hint-placeholder-val="{{ false }}">
+<p class="muted">Free: bring your own SVG from Inkscape, Illustrator, Canva or Fusion. The app only checks and files it. Sample preflight below.</p>
+<div style="border: 2px dashed #8A9489; border-radius: 12px; padding: 22px; text-align: center; color: #55625A">Drop your SVG here</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 10px; align-items: center"><span class="pill s-done">Pass</span><span style="font-size: 14px">All paths closed</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span class="pill s-prog">Warning</span><span style="font-size: 14px">Two stroke colors are not in the cut / score / engrave convention</span></div>
+<div style="display: flex; gap: 10px; align-items: center"><span class="pill s-none">Check</span><span style="font-size: 14px">Fits the Nova 51 bed: [BED SIZE TO CONFIRM]</span></div>
+</div>
+</sc-if>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">Palette</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ palettes }}" as="p" hint-placeholder-count="4">
+<button type="button" class="{{ p.cls }}" onClick="{{ p.pick }}" aria-pressed="{{ p.on }}">
+<span style="{{ p.swatch }}"></span>{{ p.name }}
+</button>
+</sc-for>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">Flats (max 3)</h3>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div><p class="lab">How many</p>
+<div class="stepper" style="margin-top: 6px"><button type="button" aria-label="Fewer flats" onClick="{{ flatsDown }}">-</button><b>{{ flatCount }}</b><button type="button" aria-label="More flats" onClick="{{ flatsUp }}">+</button></div></div>
+<div><p class="lab">Gap between</p>
+<div class="stepper" style="margin-top: 6px"><button type="button" aria-label="Smaller gap" onClick="{{ gapDown }}">-</button><b>{{ gap }} cm</b><button type="button" aria-label="Bigger gap" onClick="{{ gapUp }}">+</button></div></div>
+</div>
+<p class="muted">Depth used: {{ depthUsed }} cm of 61 cm. Draw each silhouette yourself; the app adds the seating tabs and slots so it drops into the box.</p>
+</div>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="font-size: 18px">Panels the app will generate</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+<sc-for list="{{ panels }}" as="pn" hint-placeholder-count="5">
+<div style="border: 1.5px solid #CFC7A8; border-radius: 10px; padding: 10px"><p style="font-weight: 700; font-size: 14px">{{ pn.name }}</p><p class="muted" style="font-size: 13px">{{ pn.note }}</p></div>
+</sc-for>
+</div>
+<p class="muted">Nominal 24 in is 609.6 mm. Real thickness is set on the Cut prep screen.</p>
+</div>
+</sc-if>
+
+<!-- DAY 3: LIGHT -->
+<sc-if value="{{ isLight }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 16px">
+<h3 style="font-size: 20px">Your three light cues</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+<sc-for list="{{ cueCards }}" as="c" hint-placeholder-count="3">
+<div style="{{ c.boxStyle }}">
+<p class="lab">Cue {{ c.num }}: {{ c.slot }}</p>
+<div style="{{ c.bar }}"></div>
+<p style="font-weight: 700">{{ c.mood }}</p>
+<div class="stepper"><button type="button" aria-label="Shorter" onClick="{{ c.durDown }}">-</button><b>{{ c.dur }} s</b><button type="button" aria-label="Longer" onClick="{{ c.durUp }}">+</button></div>
+<button type="button" class="btn" onClick="{{ c.pick }}" aria-pressed="{{ c.sel }}">{{ c.btn }}</button>
+</div>
+</sc-for>
+</div>
+<div>
+<p class="lab">Timeline ({{ totalSecs }} seconds)</p>
+<div style="display: flex; height: 22px; border-radius: 8px; overflow: hidden; margin-top: 6px; border: 1.5px solid #1E2B24">
+<sc-for list="{{ cueCards }}" as="c" hint-placeholder-count="3">
+<div style="{{ c.segStyle }}"></div>
+</sc-for>
+</div>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">Moods for Cue {{ selNum }}</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ moods }}" as="m" hint-placeholder-count="5">
+<button type="button" class="{{ m.cls }}" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}"><span style="{{ m.swatch }}"></span><span>{{ m.name }}<small>{{ m.note }}</small></span></button>
+</sc-for>
+</div>
+<label class="chk"><input type="checkbox" checked="{{ sound }}" onChange="{{ toggleSound }}"> Add one sound moment (micro:bit V2 speaker)</label>
+<p class="muted">This sheet is your record. Load the matching preset into WLED yourself and note its name in your cue sheet.</p>
+</div>
+</sc-if>
+
+<!-- DAY 4: MOTION -->
+<sc-if value="{{ isMotion }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">One servo moment</h3>
+<sc-for list="{{ servos }}" as="o" hint-placeholder-count="4">
+<button type="button" class="{{ o.cls }}" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}"><span>{{ o.name }}<small>{{ o.note }}</small></span></button>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">One trigger</h3>
+<sc-for list="{{ triggers }}" as="o" hint-placeholder-count="4">
+<button type="button" class="{{ o.cls }}" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}"><span>{{ o.name }}<small>{{ o.note }}</small></span></button>
+</sc-for>
+</div>
+</div>
+<div class="card" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<div style="position: relative; width: 220px; height: 130px; flex: 0 0 220px">
+<div style="position: absolute; left: 20px; top: 45px; width: 46px; height: 40px; background: #1E2B24; border-radius: 6px"></div>
+<div style="{{ armStyle }}"></div>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+<p class="lab">Servo angle (arm preview)</p>
+<div class="stepper"><button type="button" aria-label="Smaller angle" onClick="{{ angleDown }}">-</button><b>{{ angle }} deg</b><button type="button" aria-label="Bigger angle" onClick="{{ angleUp }}">+</button></div>
+<p style="font-size: 15px; font-weight: 700">{{ beatLine }}</p>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">Save your MakeCode work (end of Day 4)</h3>
+<div><label class="lab" for="mc">Paste your MakeCode share link</label><input id="mc" class="field" style="margin-top: 6px" placeholder="https://makecode.microbit.org/..."></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><button type="button" class="btn">Upload your .hex file</button><span class="muted">The .hex is your backup if the lab computer clears your browser.</span></div>
+</div>
+</sc-if>
+
+<!-- DAY 5: CUT PREP -->
+<sc-if value="{{ isCutprep }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lab">Step 1</p>
+<h3 style="font-size: 18px">Measure your material</h3>
+<p class="muted">Use calipers on your actual sheet. Plywood is rarely its label size.</p>
+<div class="stepper"><button type="button" aria-label="Thinner" onClick="{{ thickDown }}">-</button><b style="min-width: 96px">{{ thick }} mm</b><button type="button" aria-label="Thicker" onClick="{{ thickUp }}">+</button></div>
+<p style="font-weight: 700">{{ diffText }}</p>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lab">Step 2</p>
+<h3 style="font-size: 18px">Cut a test coupon</h3>
+<p class="muted">Two small joint samples. Cut them, test the fit, then enter your kerf.</p>
+<div class="stepper"><button type="button" aria-label="Less kerf" onClick="{{ kerfDown }}">-</button><b style="min-width: 96px">{{ kerf }} mm</b><button type="button" aria-label="More kerf" onClick="{{ kerfUp }}">+</button></div>
+<p style="font-weight: 700">Slot width the app will draw: {{ slot }} mm</p>
+<p class="muted" style="font-size: 13px">Confirm with the coupon. The coupon is the final word.</p>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 6px">
+<p class="lab">Step 3</p>
+<h3 style="font-size: 18px">Pre-cut checkpoint</h3>
+<p class="muted">Nothing goes to the Nova until all four are checked and Mush signs off at the machine.</p>
+<sc-for list="{{ checks }}" as="k" hint-placeholder-count="4">
+<label class="chk"><input type="checkbox" checked="{{ k.on }}" onChange="{{ k.toggle }}"> {{ k.label }}</label>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px">
+<button type="button" class="btn primary" disabled="{{ signDisabled }}">Ask Mush to confirm</button>
+<span class="pill {{ signCls }}">{{ signLabel }}</span>
+</div>
+</div>
+</sc-if>
+
+<!-- DAY 5: BUILD -->
+<sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="font-size: 18px">Your parts list</h3>
+<p class="muted">Built from your choices. Check MiLL stock before you ask for anything new.</p>
+<sc-for list="{{ parts }}" as="pt" hint-placeholder-count="8">
+<div style="display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E5DFC6; padding: 6px 0; font-size: 14px"><span>{{ pt.name }}</span><b>{{ pt.qty }}</b></div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="font-size: 18px">Your build checklist</h3>
+<p class="muted">Ordered from your own plan. Tick as you go.</p>
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="9">
+<label class="chk"><input type="checkbox" checked="{{ st.on }}" onChange="{{ st.toggle }}"> {{ st.label }}</label>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- DAY 5: HANDOFF -->
+<sc-if value="{{ isHandoff }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="font-size: 18px">Your folder this week</h3>
+<sc-for list="{{ folders }}" as="f" hint-placeholder-count="8">
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid #E5DFC6">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex: 0 0 22px; margin-top: 2px"><path d="M2 5h7l2 2h9v11H2z" fill="#F0C85A" stroke="#1E2B24" stroke-width="1.5"/></svg>
+<div><p style="font-weight: 700; font-size: 14px">{{ f.name }}</p><p class="muted" style="font-size: 13px">{{ f.note }}</p></div>
+</div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h3 style="font-size: 18px">Reflection</h3>
+<div><label class="lab" for="r1">What worked better than you expected?</label><textarea id="r1" class="field" rows="2" style="margin-top: 6px"></textarea></div>
+<div><label class="lab" for="r2">What failed, and what did it teach you?</label><textarea id="r2" class="field" rows="2" style="margin-top: 6px"></textarea></div>
+<div><label class="lab" for="r3">What would version 2 do differently?</label><textarea id="r3" class="field" rows="2" style="margin-top: 6px"></textarea></div>
+<button type="button" class="btn primary" style="align-self: flex-start">Finish the week and export my folder</button>
+<p class="muted" style="font-size: 13px">Your folder is handed to your Cannon account when the week closes.</p>
+</div>
+</div>
+</sc-if>
+
+</main>
+
+<!-- RIGHT: YOUR BOX -->
+<aside aria-label="Your box so far" style="flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px; align-items: center">
+<p class="lab" style="align-self: flex-start">Your box so far (front view, schematic)</p>
+<div style="width: 320px; max-width: 100%; box-sizing: border-box; padding: 18px; background: #C9A877; border-radius: 6px; border: 2px solid #8C6A43">
+<div style="position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border: 6px solid #8C6A43; background: {{ wall }}; box-sizing: border-box">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: {{ floor }}; opacity: .7"></div>
+<sc-for list="{{ flats }}" as="f" hint-placeholder-count="2">
+<div style="{{ f.style }}"></div>
+</sc-for>
+<div style="{{ glow }}"></div>
+</div>
+</div>
+<p class="muted" style="font-size: 13px; text-align: center">2 ft cube, side opening. {{ flatCount }} flat(s), {{ gap }} cm gaps. Glow shows light cue {{ selNum }}.</p>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lab">Saving to</p>
+<p style="font-size: 14px">Storybox 2027 / [YOUR FOLDER] / {{ meta.saved }}</p>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 10px; border: 2px dashed #B8742E; background: #FFF4DC">
+<h3 style="font-size: 18px">Break a rule</h3>
+<p class="muted">No ceiling here. Break the cube, the flat limit, anything, on purpose.</p>
+<button type="button" class="btn" onClick="{{ toggleRule }}" aria-expanded="{{ rule }}">{{ ruleBtn }}</button>
+<sc-if value="{{ rule }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div><label class="lab" for="b1">Which rule?</label><input id="b1" class="field" style="margin-top: 4px"></div>
+<div><label class="lab" for="b2">Why break it?</label><input id="b2" class="field" style="margin-top: 4px"></div>
+<div><label class="lab" for="b3">What could go wrong?</label><input id="b3" class="field" style="margin-top: 4px"></div>
+<div><label class="lab" for="b4">Plan B</label><input id="b4" class="field" style="margin-top: 4px"></div>
+</div>
+</sc-if>
+</div>
+</aside>
+
+</div>
+</sc-if>
+
+<!-- TEACHER VIEW -->
+<sc-if value="{{ isTeacher }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch">
+<div class="card" style="flex: 1 1 200px"><p class="lab">Waiting for cut sign-off</p><h2 style="font-size: 40px">{{ waitCount }}</h2></div>
+<div class="card" style="flex: 1 1 200px"><p class="lab">Rule-break cards</p><h2 style="font-size: 40px">{{ ruleCount }}</h2></div>
+<div class="card" style="flex: 2 1 320px; display: flex; flex-direction: column; justify-content: center; gap: 6px"><p class="lab">Heads up</p><p class="muted">Sample data for layout only. A real version would read each student's folder in Drive.</p></div>
+</div>
+<div class="card" style="padding: 0; overflow-x: auto">
+<div style="min-width: 760px">
+<div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)) 190px; gap: 8px; padding: 14px 18px; border-bottom: 1px solid #D9D2B8">
+<p class="lab">Student</p><p class="lab">Story</p><p class="lab">Theming</p><p class="lab">Light</p><p class="lab">Motion</p><p class="lab">Cut prep</p><p class="lab">Needs you</p>
+</div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 170px repeat(5, minmax(0, 1fr)) 190px; gap: 8px; padding: 12px 18px; border-bottom: 1px solid #E5DFC6; align-items: center">
+<p style="font-weight: 700">{{ r.name }}</p>
+<sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5">
+<span class="pill {{ c.cls }}" style="justify-self: start">{{ c.label }}</span>
+</sc-for>
+<p style="font-size: 14px">{{ r.flag }}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2C6B4B","options":["#2C6B4B","#2F7F86","#B8742E"]}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      screen: 'story', role: 'student', reached: 0, nudge: '',
+      world: 0, tier: 0, flatCount: 2, gap: 6, palette: 0, rule: false,
+      cues: [0, 1, 2], cueSel: 0, durs: [6, 4, 8], sound: false,
+      servo: 0, trigger: 0, angle: 60,
+      thick: 6.35, kerf: 0, checks: [false, false, false, false], steps: {}
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const accent = this.props.accent ?? '#2C6B4B';
+
+    const navDef = [
+      ['story', 'Day 1', 'Story', '01 Story'],
+      ['theme', 'Day 2', 'Theming and flats', '02 Theming and Laser files'],
+      ['light', 'Day 3', 'Light and sound', '03 Light'],
+      ['motion', 'Day 4', 'Motion', '04 Motion'],
+      ['cutprep', 'Day 5', 'Cut prep', 'Laser files'],
+      ['build', 'Day 5', 'Parts and build plan', '05 Build'],
+      ['handoff', 'Day 5', 'Capture and handoff', 'Every folder']
+    ];
+    const metas = {
+      story: { decide: 'Which story world, and what the one big moment is', change: 'Your title card updates' },
+      theme: { decide: 'Your palette, and how many flats with what gap', change: 'The front view and the panel list update' },
+      light: { decide: 'A mood for each of your three light cues', change: 'The glow in your box and the timeline update' },
+      motion: { decide: 'One servo moment and one trigger', change: 'The arm swings to your angle' },
+      cutprep: { decide: 'Your real material thickness and kerf', change: 'The slot width the app draws changes' },
+      build: { decide: 'Which build step comes next', change: 'Your parts list and checklist fill in' },
+      handoff: { decide: 'What to keep, and what you learned', change: 'Your folder fills in' }
+    };
+    const idx = navDef.findIndex((n) => n[0] === s.screen);
+    const meta = { day: navDef[idx][1], title: navDef[idx][2], saved: navDef[idx][3], decide: metas[s.screen].decide, change: metas[s.screen].change };
+
+    const go = (i) => () => {
+      const nudge = i > s.reached + 1 ? 'Heads up: you have not visited ' + navDef[s.reached + 1][2] + ' yet. Jump ahead if your box is ready for it.' : '';
+      set({ screen: navDef[i][0], reached: Math.max(s.reached, i), nudge });
+    };
+    const nav = navDef.map((n, i) => ({
+      day: n[1], label: n[2], go: go(i),
+      cls: s.screen === n[0] ? 'nav on' : 'nav',
+      dot: 'flex: 0 0 14px; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid #2C6B4B; background: ' + (i <= s.reached ? '#2C6B4B' : 'transparent')
+    }));
+
+    const worldNames = ['Haunted greenhouse', 'Lighthouse at the edge of the map', "Dragon's pantry", 'Garden on a space station', 'Make my own'];
+    const worlds = worldNames.map((n, i) => ({ name: n, on: s.world === i, cls: s.world === i ? 'chip on' : 'chip', pick: () => set({ world: i }) }));
+
+    const tierDef = [['Guided', 'App builds a standard box'], ['Remix', 'You edit the parameters'], ['Free', 'You bring your own SVG']];
+    const tiers = tierDef.map((t, i) => ({ name: t[0], note: t[1], on: s.tier === i, cls: s.tier === i ? 'chip on' : 'chip', pick: () => set({ tier: i }) }));
+
+    const P = [
+      { name: 'Mossy dusk', wall: '#3E5A47', floor: '#2A3D31' },
+      { name: 'Lantern night', wall: '#31355E', floor: '#1F2240' },
+      { name: 'Sunlit clay', wall: '#C98A5E', floor: '#8E5B3A' },
+      { name: 'Tide pool', wall: '#2F7F86', floor: '#1D4F54' }
+    ];
+    const palettes = P.map((p, i) => ({
+      name: p.name, on: s.palette === i, cls: s.palette === i ? 'chip on' : 'chip', pick: () => set({ palette: i }),
+      swatch: 'width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #1E2B24; background: linear-gradient(135deg, ' + p.wall + ' 50%, ' + p.floor + ' 50%)'
+    }));
+    const pal = P[s.palette];
+
+    const moodDef = [
+      { name: 'Warm dusk', color: '#FF9E5E', note: 'slow amber fade' },
+      { name: 'Moonlit', color: '#9DB7FF', note: 'cool and still' },
+      { name: 'Firefly', color: '#D8F26B', note: 'soft twinkle' },
+      { name: 'Ember', color: '#FF6A3D', note: 'low flicker' },
+      { name: 'Sunrise', color: '#FFD27A', note: 'warm rise' }
+    ];
+    const slots = ['Idle', 'Guest approaches', 'The moment'];
+    const moods = moodDef.map((m, i) => ({
+      name: m.name, note: m.note, on: s.cues[s.cueSel] === i, cls: s.cues[s.cueSel] === i ? 'chip on' : 'chip',
+      swatch: 'width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #1E2B24; background: ' + m.color,
+      pick: () => { const c = s.cues.slice(); c[s.cueSel] = i; set({ cues: c }); }
+    }));
+    const cueCards = s.cues.map((c, i) => {
+      const m = moodDef[c];
+      const sel = s.cueSel === i;
+      return {
+        num: i + 1, slot: slots[i], mood: m.name, dur: s.durs[i], sel,
+        btn: sel ? 'Editing this cue' : 'Edit this cue',
+        boxStyle: 'display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: #fff; border: 2px solid ' + (sel ? accent : '#CFC7A8'),
+        bar: 'height: 18px; border-radius: 6px; border: 1.5px solid #1E2B24; background: ' + m.color,
+        segStyle: 'flex: ' + s.durs[i] + ' 1 0; background: ' + m.color + '; border-right: 2px solid #1E2B24',
+        pick: () => set({ cueSel: i }),
+        durUp: () => { const d = s.durs.slice(); d[i] = Math.min(20, d[i] + 1); set({ durs: d }); },
+        durDown: () => { const d = s.durs.slice(); d[i] = Math.max(1, d[i] - 1); set({ durs: d }); }
+      };
+    });
+    const totalSecs = s.durs.reduce((a, b) => a + b, 0);
+    const glowColor = moodDef[s.cues[s.cueSel]].color;
+    const glow = 'position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background: radial-gradient(circle at 50% 38%, ' + glowColor + 'cc, transparent 72%)';
+
+    const flatPos = [{ w: 46, h: 36, l: 6 }, { w: 54, h: 52, l: 40 }, { w: 60, h: 68, l: 22 }];
+    const overlays = ['rgba(255,255,255,.24)', 'rgba(255,255,255,.04)', 'rgba(0,0,0,.24)'];
+    const flats = [];
+    for (let i = 0; i < s.flatCount; i++) {
+      const f = flatPos[i];
+      flats.push({ style: 'position: absolute; bottom: 0; left: ' + f.l + '%; width: ' + f.w + '%; height: ' + f.h + '%; border-radius: 55% 45% 0 0; background: ' + pal.floor + '; box-shadow: inset 0 0 0 400px ' + overlays[i] + ', 0 -2px 8px rgba(0,0,0,.3)' });
+    }
+    const depthUsed = r2((s.flatCount - 1) * s.gap + s.flatCount * 0.6);
+    const panels = [
+      { name: 'Back', note: 'Finger joints on all 4 edges' },
+      { name: 'Top', note: 'Finger joints, vent cutouts yours' },
+      { name: 'Bottom', note: 'Finger joints, cable slot yours' },
+      { name: 'Left side', note: 'Seating slots for ' + s.flatCount + ' flat(s)' },
+      { name: 'Right side', note: 'Seating slots for ' + s.flatCount + ' flat(s)' }
+    ];
+
+    const servoDef = [['Peek', 'something slides into view'], ['Pop up', 'rises from behind a flat'], ['Door swing', 'a hinged door opens'], ['Wobble', 'an object shakes or waves']];
+    const trigDef = [['Light sensor', 'a guest shadow (built in)'], ['Touch logo', 'a guest touch (V2, built in)'], ['Button', 'press to start (built in)'], ['Distance sensor', 'add-on part']];
+    const servos = servoDef.map((o, i) => ({ name: o[0], note: o[1], on: s.servo === i, cls: s.servo === i ? 'chip on' : 'chip', pick: () => set({ servo: i }) }));
+    const triggers = trigDef.map((o, i) => ({ name: o[0], note: o[1], on: s.trigger === i, cls: s.trigger === i ? 'chip on' : 'chip', pick: () => set({ trigger: i }) }));
+    const armStyle = 'position: absolute; left: 66px; top: 62px; width: 110px; height: 10px; background: ' + accent + '; border-radius: 5px; transform-origin: 0 50%; transform: rotate(-' + s.angle + 'deg)';
+    const beatLine = 'When ' + trigDef[s.trigger][0].toLowerCase() + ' fires: light goes to ' + moodDef[s.cues[1]].name + ', then the ' + servoDef[s.servo][0].toLowerCase() + ' moves ' + s.angle + ' degrees.';
+
+    const diff = r2(s.thick - 6.35);
+    const diffText = (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' mm vs a nominal 1/4 in (6.35 mm)';
+    const checkLabels = ['Material thickness measured', 'Test coupon fit', 'LightBurn settings set for this material', 'File previewed in LightBurn'];
+    const checks = checkLabels.map((l, i) => ({ label: l, on: s.checks[i], toggle: () => { const c = s.checks.slice(); c[i] = !c[i]; set({ checks: c }); } }));
+    const allChecked = s.checks.every((c) => c);
+
+    const trigPart = ['micro:bit light sensor (built in)', 'micro:bit touch logo (built in)', 'micro:bit Button A (built in)', 'Distance sensor'][s.trigger];
+    const parts = [
+      { name: 'Plywood panels, 1/4 in', qty: '5' },
+      { name: 'Layered flats', qty: String(s.flatCount) },
+      { name: 'SK6812 RGBW strip segment + ESP32 (WLED)', qty: '1' },
+      { name: 'Diffuser for the strip', qty: '1' },
+      { name: 'micro:bit', qty: '1' },
+      { name: 'Servo: ' + servoDef[s.servo][0], qty: '1' },
+      { name: 'Trigger: ' + trigPart, qty: s.trigger === 3 ? '1' : '0 extra' },
+      { name: 'Speaker (micro:bit V2 built in)', qty: s.sound ? 'yes' : 'optional' }
+    ];
+    const stepLabels = ['Dry-fit the panels (no glue)', 'Glue and clamp the box', 'Paint and seal the faces', 'Add set dressing and texture', 'Seat the flats', 'Mount the LED strip and diffuser', 'Mount the servo and linkage', 'Program the micro:bit and test the trigger', 'Install and run a dress rehearsal'];
+    const steps = stepLabels.map((l, i) => ({ label: l, on: !!s.steps[i], toggle: () => { const o = Object.assign({}, s.steps); o[i] = !o[i]; set({ steps: o }); } }));
+    const folders = [
+      { name: '01 Story', note: 'story card, concept sketches' },
+      { name: '02 Theming', note: 'palette, flats plan' },
+      { name: '03 Light', note: 'cue sheet' },
+      { name: '04 Motion', note: 'MakeCode link, .hex file, trigger plan' },
+      { name: '05 Build', note: 'parts list, build checklist' },
+      { name: 'Laser files', note: 'panels and flats as SVG' },
+      { name: 'Photos and video', note: 'process shots' },
+      { name: 'Reflection', note: 'your end-of-day answers' }
+    ];
+
+    const lab = { d: ['Done', 's-done'], p: ['In progress', 's-prog'], n: ['Not started', 's-none'] };
+    const sample = [
+      ['[Student 01]', 'ddddp', 'Waiting for cut sign-off'],
+      ['[Student 02]', 'dddpn', ''],
+      ['[Student 03]', 'ddpnn', 'Rule-break card'],
+      ['[Student 04]', 'dpnnn', ''],
+      ['[Student 05]', 'ddddd', 'Waiting for cut sign-off'],
+      ['[Student 06]', 'ddpnn', ''],
+      ['[Student 07]', 'dddpn', 'Rule-break card'],
+      ['[Student 08]', 'ppnnn', '']
+    ];
+    const rows = sample.map((r) => ({ name: r[0], flag: r[2] || 'No flags', cells: r[1].split('').map((c) => ({ label: lab[c][0], cls: lab[c][1] })) }));
+
+    return {
+      accent,
+      isStudent: s.role === 'student', isTeacher: s.role === 'teacher',
+      showStudent: () => set({ role: 'student' }), showTeacher: () => set({ role: 'teacher' }),
+      studentTabStyle: s.role === 'student' ? 'background: #1E2B24; color: #fff' : 'background: transparent; color: #1E2B24',
+      teacherTabStyle: s.role === 'teacher' ? 'background: #1E2B24; color: #fff' : 'background: transparent; color: #1E2B24',
+      studentTabCls: '', teacherTabCls: '',
+      nav, meta,
+      hasNudge: !!s.nudge, nudge: s.nudge, dismissNudge: () => set({ nudge: '' }),
+      isStory: s.screen === 'story', isTheme: s.screen === 'theme', isLight: s.screen === 'light', isMotion: s.screen === 'motion',
+      isCutprep: s.screen === 'cutprep', isBuild: s.screen === 'build', isHandoff: s.screen === 'handoff',
+      worlds, worldName: worldNames[s.world],
+      tiers, tierGuided: s.tier === 0, tierRemix: s.tier === 1, tierFree: s.tier === 2,
+      palettes, flatCount: s.flatCount, gap: s.gap, depthUsed, panels,
+      flatsUp: () => set({ flatCount: Math.min(3, s.flatCount + 1) }), flatsDown: () => set({ flatCount: Math.max(1, s.flatCount - 1) }),
+      gapUp: () => set({ gap: Math.min(20, s.gap + 2) }), gapDown: () => set({ gap: Math.max(2, s.gap - 2) }),
+      cueCards, moods, totalSecs, selNum: s.cueSel + 1,
+      sound: s.sound, toggleSound: () => set({ sound: !s.sound }),
+      servos, triggers, armStyle, beatLine, angle: s.angle,
+      angleUp: () => set({ angle: Math.min(180, s.angle + 15) }), angleDown: () => set({ angle: Math.max(15, s.angle - 15) }),
+      thick: s.thick.toFixed(2), diffText, kerf: s.kerf.toFixed(2), slot: r2(s.thick - s.kerf).toFixed(2),
+      thickUp: () => set({ thick: Math.min(12, r2(s.thick + 0.05)) }), thickDown: () => set({ thick: Math.max(3, r2(s.thick - 0.05)) }),
+      kerfUp: () => set({ kerf: Math.min(0.5, r2(s.kerf + 0.01)) }), kerfDown: () => set({ kerf: Math.max(0, r2(s.kerf - 0.01)) }),
+      checks, signDisabled: !allChecked,
+      signLabel: allChecked ? 'Ready: find Mush at the Nova' : 'Locked until all four are checked',
+      signCls: allChecked ? 's-done' : 's-none',
+      parts, steps, folders,
+      wall: pal.wall, floor: pal.floor, flats, glow,
+      rule: s.rule, toggleRule: () => set({ rule: !s.rule }), ruleBtn: s.rule ? 'Hide the rule-break card' : 'Open the rule-break card',
+      rows, waitCount: 2, ruleCount: 2
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var session = Math.random().toString(36).slice(2);
+  var n = 0;          // edit counter
+  var savedN = 0;     // newest edit whose JSON is saved
+  var docN = 0;       // newest edit that is in the Doc
+  var sending = false;
+  var timer = null;
+
+  function field(tag, attrs) {
+    var el = document.createElement(tag);
+    el.className = 'field';
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  function buildRows() {
+    for (var i = 0; i < 5; i++) {
+      $('beats').appendChild(field('input', { 'data-beat': i, 'aria-label': 'Beat ' + (i + 1), placeholder: 'Beat ' + (i + 1) + (i > 2 ? ' (optional)' : '') }));
+    }
+    for (var c = 0; c < 6; c++) {
+      var tr = document.createElement('tr');
+      tr.insertCell().textContent = c + 1;
+      ['trigger', 'light', 'sound', 'motion', 'duration'].forEach(function (f) {
+        tr.insertCell().appendChild(field('input', { 'data-cue': c, 'data-f': f, 'aria-label': 'Cue ' + (c + 1) + ' ' + f }));
+      });
+      $('cues').appendChild(tr);
+    }
+  }
+
+  function eachInput(fn) {
+    Array.prototype.forEach.call($('form').querySelectorAll('.field'), fn);
+  }
+
+  function slot(plan, el) {
+    if (el.dataset.k) return [plan, el.dataset.k];
+    if (el.dataset.beat) return [plan.beats, el.dataset.beat];
+    return [plan.cues[el.dataset.cue], el.dataset.f];
+  }
+
+  function readPlan() {
+    var plan = { beats: [], cues: [{}, {}, {}, {}, {}, {}] };
+    eachInput(function (el) { var s = slot(plan, el); s[0][s[1]] = el.value; });
+    return plan;
+  }
+
+  function showPct(pct) {
+    $('pct').textContent = pct;
+    $('pctBar').style.width = pct + '%';
+  }
+
+  function status(save, doc) {
+    if (save !== null) $('saveStatus').textContent = save;
+    if (doc !== null) $('docStatus').textContent = doc;
+  }
+
+  /** docMode: '' saves the JSON only; 'ifDirty' or 'force' also rebuilds the Doc. */
+  function send(docMode) {
+    clearTimeout(timer);
+    if (!docMode && (sending || savedN === n)) return;
+    var mine = n;
+    if (!docMode) sending = true;
+    if (mine > savedN) status('Saving...', null);
+    if (docMode === 'force') { status(null, 'Updating your Doc...'); $('updateDoc').disabled = true; }
+
+    function finish() {
+      if (!docMode) sending = false;
+      if (docMode === 'force') $('updateDoc').disabled = false;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        finish();
+        savedN = Math.max(savedN, mine);
+        showPct(res.pct);
+        if (savedN === n) status('Saved ✓', null);
+        if (res.doc === 'updated') {
+          docN = Math.max(docN, mine);
+          status(null, docN === n ? 'Doc updated ✓' : 'Doc has older changes');
+        } else if (res.doc === 'busy') {
+          status(null, 'Doc update in progress; it will catch up shortly.');
+        } else if (res.doc === 'nodoc') {
+          status(null, 'No Doc yet: tell Mush.');
+        }
+        if (savedN < n) schedule(300);
+      })
+      .withFailureHandler(function (err) {
+        finish();
+        console.error(err);
+        if (savedN < n) { status('Not saved yet. Retrying; keep this tab open.', null); schedule(5000); }
+        if (docMode === 'force') status(null, 'Doc update failed. Try again.');
+      })
+      .savePlan(readPlan(), session, mine, docMode);
+  }
+
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(function () { send(''); }, ms);
+  }
+
+  function edited() {
+    n++;
+    status('Typing...', 'Doc has older changes');
+    schedule(1500);
+  }
+
+  function leaving() {
+    if (docN < n) send('ifDirty');
+  }
+
+  function start(boot) {
+    $('loading').hidden = true;
+    if (!boot.ok) {
+      $('gateEmail').textContent = boot.email ? 'Signed in as ' + boot.email : 'Sign in with your school Google account.';
+      $('gate').hidden = false;
+      return;
+    }
+    buildRows();
+    eachInput(function (el) { var s = slot(boot.plan, el); el.value = s[0][s[1]]; });
+    $('hello').textContent = 'Hi, ' + boot.firstName + '!';
+    $('beat').textContent = boot.beat;
+    showPct(boot.pct);
+    [['folderLink', boot.folderUrl], ['docLink', boot.docUrl]].forEach(function (p) {
+      $(p[0]).hidden = !p[1];
+      if (p[1]) $(p[0]).href = p[1];
+    });
+    // A Doc left behind by an earlier visit counts as one pending edit.
+    if (!boot.docCurrent) { n = savedN = 1; status('Saved ✓', 'Doc has older changes'); }
+    $('app').hidden = false;
+
+    $('form').addEventListener('input', edited);
+    $('updateDoc').addEventListener('click', function () { send('force'); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leaving(); });
+    window.addEventListener('pagehide', leaving);
+    window.addEventListener('beforeunload', function (e) {
+      if (savedN < n) { e.preventDefault(); e.returnValue = ''; }
+    });
+  }
+
+  google.script.run
+    .withSuccessHandler(start)
+    .withFailureHandler(function (err) {
+      console.error(err);
+      $('loading').textContent = 'Storybox could not load. Refresh the page; if it still fails, tell Mush.';
+    })
+    .getBoot();
+})();
+</script>
