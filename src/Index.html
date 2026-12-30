@@ -5,7 +5,7 @@
 <?!= include('Styles') ?>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="home">
   <header>
     <h1>Storybox Studio</h1>
     <p class="muted">Winterm 2027 · An Imagineering Design Lab</p>
@@ -27,8 +27,13 @@
         <span class="lab">Story plan: <span id="pct">0</span>%</span>
         <div class="bar"><i id="pctBar"></i></div>
       </div>
-      <p class="muted">Flats designer (Close, Medium, Far): coming Tuesday.</p>
+      <div>
+        <span class="lab">Flats</span>
+        <div class="row" id="flatStatus"></div>
+        <p id="cutReady" class="muted" style="margin-top:6px"></p>
+      </div>
       <div class="row">
+        <button type="button" class="btn primary" id="openFlats">Design my flats</button>
         <a class="btn" id="folderLink" target="_blank" rel="noopener">Open my Drive folder</a>
         <a class="btn" id="docLink" target="_blank" rel="noopener">Open my Story Plan Doc</a>
       </div>
@@ -83,6 +88,10 @@
     </div>
   </main>
 </div>
+<?!= include('FlatsView') ?>
+<?!= include('Clipper') ?>
+<?!= include('FlatsGeo') ?>
+<?!= include('FlatsUI') ?>
 <?!= include('Client') ?>
 </body>
 </html>

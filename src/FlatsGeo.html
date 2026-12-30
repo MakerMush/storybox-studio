@@ -1,0 +1,315 @@
+<script>
+/* Flat geometry: no DOM. Units are inches, y is up, y = 0 is the bottom edge of the base band. */
+var FlatsGeo = (function () {
+  var C = (typeof ClipperLib !== 'undefined') ? ClipperLib : window.ClipperLib;
+  var S = 10000;          // Clipper works in integers: 0.0001 in
+  var BASE = 2;           // height of the base band
+  var MAXH = 15.5;        // tallest single part
+  var LAP = 0.01;         // fingers and tabs reach this far into the body so they fuse with it
+  var NAMES = ['Close', 'Medium', 'Far'];
+  var LABELS = { circle: 'Circle', square: 'Square', tri: 'Triangle', hill: 'Hill', peak: 'Peak', building: 'Building', house: 'House', castle: 'Castle', tree: 'Tree', spire: 'Spire', bar: 'Bar', oval: 'Oval', window: 'Window', arch: 'Arch', trace: 'Trace' };
+  // [across, down from the top] as fractions of the part's box
+  var POLYS = {
+    tri: [[0.5, 0], [1, 1], [0, 1]],
+    peak: [[0.5, 0], [1, 1], [0, 1]],
+    spire: [[0.5, 0], [1, 1], [0, 1]],
+    tree: [[0.5, 0], [1, 0.72], [0.64, 0.72], [0.64, 1], [0.36, 1], [0.36, 0.72], [0, 0.72]],
+    house: [[0.5, 0], [1, 0.34], [1, 1], [0, 1], [0, 0.34]],
+    castle: [[0, 0], [0.16, 0], [0.16, 0.12], [0.34, 0.12], [0.34, 0], [0.66, 0], [0.66, 0.12], [0.84, 0.12], [0.84, 0], [1, 0], [1, 1], [0, 1]],
+    square: [[0, 0], [1, 0], [1, 1], [0, 1]]
+  };
+  POLYS.building = POLYS.bar = POLYS.window = POLYS.square;
+
+  function num(v, fallback) {
+    var parts = String(v == null ? '' : v).split('/');
+    var n = parts.length === 2 ? parseFloat(parts[0]) / parseFloat(parts[1]) : parseFloat(parts[0]);
+    return isFinite(n) && n > 0 ? n : fallback;
+  }
+
+  /** Settings tab strings to numbers. */
+  function config(s) {
+    s = s || {};
+    var ply = num(s.ply_thickness_in, 0.18);
+    var slots = String(s.floor_slot_positions || '').split(',').map(function (v) { return num(v, 0); })
+      .filter(function (v) { return v > 0 && v < 1; });
+    return {
+      W: num(s.box_inner_in, 18), H: num(s.box_inner_in, 18), base: BASE,
+      ply: ply, kerf: num(s.kerf_in, 0.008),
+      fingerW: num(s.finger_width_in, 1), fingerD: num(s.finger_depth_in, ply + 0.02),
+      tabH: num(s.tab_height_in, 0.75), tabB: num(s.wall_tab_height_in, 15),
+      minW: num(s.min_part_width_in, 0.25),
+      slots: slots.length === 3 ? slots : [1 / 6, 1 / 2, 5 / 6]
+    };
+  }
+
+  function isHole(p) {
+    return typeof p.cut === 'boolean' ? p.cut : (p.t === 'window' || p.t === 'arch');
+  }
+
+  /** Outline of one part, rotation included (p.r is degrees clockwise). */
+  function outline(p, cfg) {
+    var x = p.x, y = p.y + cfg.base, w = p.w, h = p.h, pts = [], i, a;
+    var unit = p.pts || POLYS[p.t];
+    if (unit) {
+      pts = unit.map(function (q) { return [x + q[0] * w, y + h * (1 - q[1])]; });
+    } else if (p.t === 'circle' || p.t === 'oval') {
+      for (i = 0; i < 120; i++) {
+        a = i / 120 * 2 * Math.PI;
+        pts.push([x + w / 2 + Math.cos(a) * w / 2, y + h / 2 + Math.sin(a) * h / 2]);
+      }
+    } else if (p.t === 'hill') {
+      for (i = 0; i <= 60; i++) {
+        a = i / 60 * Math.PI;
+        pts.push([x + w / 2 + Math.cos(a) * w / 2, y + Math.sin(a) * h]);
+      }
+    } else { // arch
+      var rr = Math.min(w / 2, h);
+      pts.push([x, y], [x + w, y]);
+      for (i = 0; i <= 60; i++) {
+        a = i / 60 * Math.PI;
+        pts.push([x + w / 2 + Math.cos(a) * w / 2, y + h - rr + Math.sin(a) * rr]);
+      }
+    }
+    if (p.r) {
+      var th = p.r * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), cx = x + w / 2, cy = y + h / 2;
+      pts = pts.map(function (q) {
+        var dx = q[0] - cx, dy = q[1] - cy;
+        return [cx + dx * co + dy * si, cy - dx * si + dy * co];
+      });
+    }
+    return pts;
+  }
+
+  function path(pts) {
+    var out = pts.map(function (q) { return { X: Math.round(q[0] * S), Y: Math.round(q[1] * S) }; });
+    if (!C.Clipper.Orientation(out)) out.reverse();
+    return out;
+  }
+  function rect(x0, y0, x1, y1) { return path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); }
+
+  function clip(type, subject, clipPaths, asTree) {
+    var c = new C.Clipper();
+    c.StrictlySimple = true;
+    if (subject.length) c.AddPaths(subject, C.PolyType.ptSubject, true);
+    if (clipPaths && clipPaths.length) c.AddPaths(clipPaths, C.PolyType.ptClip, true);
+    var out = asTree ? new C.PolyTree() : new C.Paths();
+    c.Execute(type, out, C.PolyFillType.pftNonZero, C.PolyFillType.pftNonZero);
+    return out;
+  }
+  function union(paths) { return clip(C.ClipType.ctUnion, paths, null, false); }
+  function area(paths) {
+    return paths.reduce(function (sum, p) { return sum + C.Clipper.Area(p); }, 0) / (S * S);
+  }
+
+  /** PolyTree to [{outer, holes}]; islands inside holes become their own pieces. */
+  function piecesOf(node, out) {
+    node.Childs().forEach(function (outer) {
+      var piece = { outer: outer.Contour(), holes: [] };
+      outer.Childs().forEach(function (hole) {
+        // Pinholes left where shapes overlap are filled, not cut.
+        if (Math.abs(C.Clipper.Area(hole.Contour())) / (S * S) > 0.05) piece.holes.push(hole.Contour());
+        piecesOf(hole, out);
+      });
+      if (Math.abs(C.Clipper.Area(piece.outer)) / (S * S) > 0.01) out.push(piece);
+    });
+    return out;
+  }
+
+  function segDist(p, a, b) {
+    var dx = b.X - a.X, dy = b.Y - a.Y, l = dx * dx + dy * dy;
+    var t = l ? Math.max(0, Math.min(1, ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / l)) : 0;
+    return Math.hypot(p.X - a.X - t * dx, p.Y - a.Y - t * dy);
+  }
+  function ringDist(a, b, stopBelow) {
+    var best = Infinity;
+    [[a, b], [b, a]].forEach(function (pair) {
+      var from = pair[0], to = pair[1];
+      for (var i = 0; i < from.length && best >= stopBelow; i++) {
+        for (var j = 0; j < to.length; j++) best = Math.min(best, segDist(from[i], to[j], to[(j + 1) % to.length]));
+      }
+    });
+    return best;
+  }
+
+  /** True if shaving minW/2 off every edge breaks the piece apart: it has a neck that will snap. */
+  function hasNeck(piece, minW) {
+    var off = new C.ClipperOffset(2, 0.001 * S);
+    off.AddPaths([piece.outer].concat(piece.holes), C.JoinType.jtMiter, C.EndType.etClosedPolygon);
+    var tree = new C.PolyTree();
+    off.Execute(tree, -(minW / 2 - 0.002) * S);
+    return piecesOf(tree, []).length !== 1;
+  }
+
+  function runsOf(cov) {
+    var out = [], a = -1;
+    for (var k = 0; k < 3; k++) {
+      if (cov[k] && a < 0) a = k;
+      if (a >= 0 && (!cov[k] || k === 2)) { out.push({ a: a, b: cov[k] ? 3 : k }); a = -1; }
+    }
+    return out;
+  }
+
+  function partNames(parts) {
+    var count = {}, names = {};
+    parts.forEach(function (p) {
+      count[p.t] = (count[p.t] || 0) + 1;
+      names[p.id] = (LABELS[p.t] || 'Part') + ' ' + count[p.t];
+    });
+    return names;
+  }
+
+  function inch(v) { return (Math.round(v * 100) / 100) + ' in'; }
+
+  /**
+   * flat: {cov: [bool, bool, bool], parts: [{id, t, x, y, w, h, r, cut, pts}]}
+   * Returns {pieces, checks: [{label, level: 'ok'|'warn'|'error', text}], ok, empty}.
+   */
+  function build(flat, cfg) {
+    var third = cfg.W / 3;
+    var parts = flat.parts || [];
+    var names = partNames(parts);
+    var runs = runsOf(flat.cov);
+    var solids = parts.filter(function (p) { return !isHole(p); });
+    var holes = parts.filter(isHole);
+    var frame = [rect(0, 0, cfg.W, cfg.H)];
+    var base = runs.map(function (r) { return rect(r.a * third, 0, r.b * third, cfg.base); });
+    function inFrame(paths) { return paths.length ? clip(C.ClipType.ctIntersection, paths, frame) : []; }
+
+    var solid = inFrame(union(solids.map(function (p) { return path(outline(p, cfg)); }).concat(base)));
+    var cut = union(holes.map(function (p) { return path(outline(p, cfg)); }));
+    var body = solid.length ? clip(C.ClipType.ctDifference, solid, cut) : [];
+
+    var errors = { join: [], thin: [], cut: [], edge: [] }, warns = { join: [], edge: [] };
+    var tongues = [];   // fingers and tabs: {piece point, kind}
+    var extra = [];
+
+    // One floor finger in the middle of each third that is turned on.
+    [0, 1, 2].forEach(function (k) {
+      if (!flat.cov[k]) return;
+      var c = cfg.slots[k] * cfg.W, x0 = c - cfg.fingerW / 2, x1 = c + cfg.fingerW / 2;
+      var root = [rect(x0, 0, x1, cfg.minW)];
+      if (area(clip(C.ClipType.ctIntersection, root, cut)) > 0.001) {
+        errors.edge.push('A cutout sits right on top of the ' + ['left', 'middle', 'right'][k] + ' floor finger. Raise it at least ' + inch(cfg.minW) + '.');
+        return;
+      }
+      extra.push(rect(x0, -cfg.fingerD, x1, LAP));
+      tongues.push({ finger: true, at: { X: Math.round(c * S), Y: Math.round(-cfg.fingerD / 2 * S) } });
+    });
+
+    // A side tab wherever the silhouette fills the wall notch zone.
+    var y0 = cfg.tabB, y1 = cfg.tabB + cfg.tabH;
+    [['left', 0, cfg.minW, -cfg.fingerD, 0], ['right', cfg.W - cfg.minW, cfg.W, cfg.W, cfg.W + cfg.fingerD]].forEach(function (side) {
+      var probe = [rect(side[1], y0, side[2], y1)];
+      var covered = body.length ? area(clip(C.ClipType.ctIntersection, probe, body)) / area(probe) : 0;
+      if (covered > 0.995) {
+        extra.push(rect(side[3] - (side[1] ? LAP : 0), y0, side[4] + (side[1] ? 0 : LAP), y1));
+        tongues.push({ finger: false, at: { X: Math.round((side[3] + side[4]) / 2 * S), Y: Math.round((y0 + y1) / 2 * S) } });
+      } else if (covered > 0.02) {
+        warns.edge.push('The ' + side[0] + ' wall is only partly covered at the notch, so no tab there. Cover the edge from ' + inch(y0) + ' to ' + inch(y1) + ' above the floor.');
+      }
+    });
+
+    var all = body.concat(extra);
+    var tree = all.length ? clip(C.ClipType.ctUnion, all, null, true) : null;
+    var pieces = tree ? piecesOf(tree, []) : [];
+
+    pieces.forEach(function (piece) {
+      var fingers = 0, tabs = 0;
+      tongues.forEach(function (t) {
+        if (C.Clipper.PointInPolygon(t.at, piece.outer) === 0) return;
+        if (t.finger) fingers++; else tabs++;
+      });
+      piece.fingers = fingers;
+      piece.tabs = tabs;
+      piece.loose = !fingers && !tabs;
+      if (piece.loose) {
+        var who = solids.filter(function (p) {
+          return clip(C.ClipType.ctIntersection, [path(outline(p, cfg))], [piece.outer]).length;
+        }).map(function (p) { return names[p.id]; });
+        errors.join.push((who.join(' + ') || 'A scrap') + ' hangs in the air. Join it to a part that reaches the floor, or cover a wall notch.');
+      } else if (fingers === 1 && !tabs) {
+        warns.join.push('A piece held by one floor finger and no wall tab may wobble.');
+      }
+      if (hasNeck(piece, cfg.minW)) errors.thin.push('There is a neck or strip narrower than ' + inch(cfg.minW) + ' that will snap.');
+      var rings = [piece.outer].concat(piece.holes), min = cfg.minW * S - 20;
+      for (var i = 1; i < rings.length; i++) {
+        for (var j = 0; j < i; j++) {
+          if (ringDist(rings[i], rings[j], min) < min) {
+            errors.thin.push('A cutout leaves a wall thinner than ' + inch(cfg.minW) + '.');
+            i = rings.length;
+            break;
+          }
+        }
+      }
+    });
+
+    solids.forEach(function (p) {
+      if (Math.min(p.w, p.h) < cfg.minW) errors.thin.push(names[p.id] + ' is narrower than ' + inch(cfg.minW) + '.');
+    });
+    holes.forEach(function (p) {
+      var shape = [path(outline(p, cfg))];
+      var outside = area(clip(C.ClipType.ctDifference, shape, solid));
+      if (outside > 0.02 * area(shape)) errors.cut.push(names[p.id] + ' reaches past the edge of the solid parts. Keep cutouts fully inside.');
+    });
+
+    var empty = !solids.length;
+    if (!runs.length) errors.join = ['No thirds are turned on. Turn one on in Layers.'];
+    else if (empty) errors.join = ['Nothing to cut yet. Add a shape.'];
+
+    function unique(list) { return list.filter(function (v, i) { return list.indexOf(v) === i; }); }
+    function check(label, err, warn, good) {
+      var level = err.length ? 'error' : (warn.length ? 'warn' : 'ok');
+      return { label: label, level: level, text: unique(err.concat(warn)).join(' ') || good };
+    }
+    var nf = tongues.filter(function (t) { return t.finger; }).length, nt = tongues.length - nf;
+    var checks = [
+      check('Joined to floor or wall', errors.join, warns.join, 'Every piece is held by the floor or a wall.'),
+      check('Thin parts', errors.thin, [], 'Nothing narrower than ' + inch(cfg.minW) + '.'),
+      check('Cutouts', errors.cut, [], 'Every cutout sits inside solid parts.'),
+      check('Fingers and tabs', errors.edge, warns.edge, nf + ' floor finger' + (nf === 1 ? '' : 's') + ', ' + nt + ' wall tab' + (nt === 1 ? '' : 's') + '.')
+    ];
+    return {
+      pieces: pieces, checks: checks, empty: empty, scale: S,
+      ok: checks.every(function (c) { return c.level !== 'error'; })
+    };
+  }
+
+  function bounds(pieces) {
+    var b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    pieces.forEach(function (p) {
+      p.outer.forEach(function (q) {
+        b.x0 = Math.min(b.x0, q.X / S); b.x1 = Math.max(b.x1, q.X / S);
+        b.y0 = Math.min(b.y0, q.Y / S); b.y1 = Math.max(b.y1, q.Y / S);
+      });
+    });
+    return b;
+  }
+
+  /** Path data for one piece; fx and fy map flat inches to output units. */
+  function pathData(piece, fx, fy) {
+    return [piece.outer].concat(piece.holes).map(function (ring) {
+      return 'M' + ring.map(function (q) {
+        return +fx(q.X / S).toFixed(4) + ',' + +fy(q.Y / S).toFixed(4);
+      }).join(' L') + ' Z';
+    }).join(' ');
+  }
+
+  /** True-size cut file: one red hairline path per piece, 1 user unit = 1 inch. */
+  function toSVG(pieces) {
+    var b = bounds(pieces);
+    var w = +(b.x1 - b.x0).toFixed(4), h = +(b.y1 - b.y0).toFixed(4);
+    var paths = pieces.map(function (p) {
+      return '  <path d="' + pathData(p, function (x) { return x - b.x0; }, function (y) { return b.y1 - y; }) + '"/>';
+    }).join('\n');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + 'in" height="' + h + 'in" viewBox="0 0 ' + w + ' ' + h + '">\n' +
+      '<g fill="none" stroke="#FF0000" stroke-width="0.001">\n' + paths + '\n</g>\n</svg>\n';
+  }
+
+  return {
+    NAMES: NAMES, LABELS: LABELS, BASE: BASE, MAXH: MAXH,
+    config: config, isHole: isHole, outline: outline, partNames: partNames, runsOf: runsOf,
+    build: build, bounds: bounds, pathData: pathData, toSVG: toSVG
+  };
+})();
+</script>

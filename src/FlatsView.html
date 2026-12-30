@@ -1,0 +1,142 @@
+<style>
+#flats{max-width:1500px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
+#flats h1{font-size:26px}
+#flats .card{padding:14px;gap:10px}
+#flats .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#flats .cols{display:grid;grid-template-columns:262px minmax(0,1fr) 292px;gap:14px;align-items:start}
+@media(max-width:1050px){#flats .cols{grid-template-columns:minmax(0,1fr)}}
+#flats .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#flats .btn{min-height:36px;padding:0 10px;font-size:13px}
+#flats .row{gap:6px}
+#flats .lay{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:2px solid #D9D2B8}
+#flats .lay.on{border-color:#2C6B4B;background:#F1F8F2}
+#flats .lay.off{opacity:.65}
+.mini{font:inherit;font-size:13px;font-weight:700;min-height:34px;border-radius:9px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:pointer;padding:0 8px}
+.mini.on{background:#1E2B24;border-color:#1E2B24;color:#fff}
+.lay .name{flex:1;text-align:left;border:0;background:transparent;font:inherit;font-weight:700;cursor:pointer;color:inherit}
+.thirds{display:flex;gap:4px}
+.thirds .mini,.grow{flex:1}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.tile{font:inherit;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;border:2px solid #CFC7A8;background:#FFFDF6;color:#1E2B24;cursor:grab;touch-action:none;user-select:none}
+.tile svg{width:36px;height:32px;pointer-events:none}
+.scrolly{max-height:420px;overflow-y:auto}
+#canvas{display:block;width:100%;height:calc(100vh - 270px);min-height:420px;touch-action:none;user-select:none;-webkit-user-select:none}
+#canvas [data-id]{cursor:grab}
+#canvas [data-h]{cursor:pointer}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1.5px dashed #8A9489;color:#55625A}
+.pill.done{background:#2C6B4B;border:1.5px solid #2C6B4B;color:#fff}
+.pill.prog{background:#F0C85A;border:1.5px solid #F0C85A;color:#1E2B24}
+.pill.bad{background:#A63D2F;border:1.5px solid #A63D2F;color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#2C6B4B}
+.check{border-bottom:1px solid #E5DFC6;padding-bottom:8px}
+#guest{width:100%;display:block;border:2px solid #8C6A43;border-radius:10px;background:#EFE9D2;box-sizing:border-box}
+#guest.squint{filter:blur(3px) grayscale(1) contrast(1.9)}
+.thumbimg{width:100%;border:2px solid #1E2B24;border-radius:10px;background:#FFFDF6;box-sizing:border-box;display:block}
+.filebtn{position:relative;justify-content:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+input[type=range]{width:100%;accent-color:#2C6B4B}
+</style>
+
+<div id="flats" hidden>
+  <div class="top">
+    <button type="button" class="btn" id="fBack">&larr; My Box</button>
+    <h1>Flats designer</h1>
+    <span style="margin-left:auto" class="pill" id="fSaved" role="status"></span>
+    <button type="button" class="btn" id="fDownload">Download SVG</button>
+    <button type="button" class="btn primary" id="fSave">Save to my folder</button>
+  </div>
+  <p id="fMsg" role="status"></p>
+
+  <div class="cols" id="fCols" hidden>
+    <div class="col">
+      <div class="card">
+        <span class="lab">Layers: top is nearest the guest</span>
+        <div id="layers" class="col" style="gap:6px"></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="mini grow on" id="tabStamp">Shapes</button>
+          <button type="button" class="mini grow" id="tabTrace">Trace a picture</button>
+        </div>
+        <div id="pStamp" class="col scrolly" style="gap:8px">
+          <p class="muted">Drag onto the flat, or tap to drop in the middle.</p>
+          <span class="lab">Basic shapes</span>
+          <div class="tiles" id="basic"></div>
+          <span class="lab">Premade shapes</span>
+          <div class="tiles" id="premade"></div>
+        </div>
+        <div id="pTrace" class="col scrolly" style="gap:8px" hidden>
+          <p class="muted">The app finds the biggest dark (or light) shape in a picture and turns its edge into one cut part.</p>
+          <div class="row">
+            <label class="btn filebtn grow">Choose a picture<input type="file" id="traceFile" accept="image/*"></label>
+          </div>
+          <p class="muted">Or copy a picture and press Ctrl+V (Cmd+V on a Mac). Or try a sample:</p>
+          <div class="row">
+            <button type="button" class="mini grow" data-sample="skyline">Skyline</button>
+            <button type="button" class="mini grow" data-sample="pine">Pine tree</button>
+            <button type="button" class="mini grow" data-sample="castle">Castle</button>
+          </div>
+          <p class="muted" id="traceMsg">No picture yet. Photos stay in your browser.</p>
+          <div id="traceBox" class="col" style="gap:8px" hidden>
+            <img id="traceImg" class="thumbimg" alt="The picture you chose">
+            <span class="lab">What the app will cut</span>
+            <svg id="traceOut" class="thumbimg" role="img" aria-label="The traced outline"></svg>
+            <div class="row">
+              <button type="button" class="mini grow on" id="invDark">Dark is the shape</button>
+              <button type="button" class="mini grow" id="invLight">Light is the shape</button>
+            </div>
+            <label><span class="lab">Threshold</span><input type="range" id="tth" min="0.1" max="0.9" step="0.02" value="0.5"></label>
+            <label><span class="lab">Detail</span><input type="range" id="tdet" min="0" max="1" step="0.05" value="0.6"></label>
+            <label><span class="lab">Height on the flat: <span id="trhText">8 in</span></span><input type="range" id="trh" min="2" max="15" step="0.5" value="8"></label>
+            <label class="chk"><input type="checkbox" id="trKeep" checked> Keep proportions</label>
+            <button type="button" class="btn primary" id="useTrace">Add outline to this flat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2 id="fTitle" style="font-size:19px"></h2>
+        <div class="row">
+          <button type="button" class="btn" data-act="undo">Undo</button>
+          <button type="button" class="btn" data-act="redo">Redo</button>
+          <button type="button" class="btn" data-act="dup" data-sel>Duplicate</button>
+          <button type="button" class="btn" data-act="del" data-sel>Delete</button>
+          <button type="button" class="btn" data-act="rotl" data-sel>Rotate left</button>
+          <button type="button" class="btn" data-act="rotr" data-sel>Rotate right</button>
+          <button type="button" class="btn" data-act="turn" data-sel>Turn 90</button>
+          <button type="button" class="btn" data-act="cutout" data-sel>Solid / cutout</button>
+          <button type="button" class="btn" data-act="copy" data-sel>Copy</button>
+          <button type="button" class="btn" data-act="cutclip" data-sel>Cut</button>
+          <button type="button" class="btn" data-act="paste">Paste</button>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <div class="row" id="sendTo"></div>
+          <label class="chk"><input type="checkbox" id="mag" checked> Snap to edges and thirds</label>
+        </div>
+        <svg id="canvas" role="img" aria-label="The flat you are designing"></svg>
+        <p class="muted" id="selText"></p>
+        <p class="muted">1 grid square is 1 inch. Drag a square handle to resize (Shift keeps proportions) or the round handle to rotate. Shift-click or drag a box to select several. Arrow keys nudge, Delete removes, Ctrl+Z undoes.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <span class="lab">Guest view (front)</span>
+        <svg id="guest" viewBox="0 -18 18 18" role="img" aria-label="What a guest sees"></svg>
+        <label class="chk"><input type="checkbox" id="squint"> Squint test: can you read it from 10 feet?</label>
+      </div>
+      <div class="card">
+        <span class="lab">Checks for this flat</span>
+        <div id="checks" class="col" style="gap:8px"></div>
+        <p class="muted">Red checks block the cut file. Yellow ones are a heads up.</p>
+      </div>
+      <div class="card">
+        <span class="lab">Parts on this flat</span>
+        <div id="partList" class="row"></div>
+      </div>
+    </div>
+  </div>
+</div>

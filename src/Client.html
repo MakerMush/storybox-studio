@@ -109,6 +109,20 @@
     if (docN < n) send('ifDirty');
   }
 
+  function showFlats(saved, ready) {
+    var have = saved.split(', '), cut = ready.split(', ');
+    $('flatStatus').textContent = '';
+    ['Close', 'Medium', 'Far'].forEach(function (name) {
+      var s = document.createElement('span');
+      var state = cut.indexOf(name) > -1 ? 'cut file ready' : (have.indexOf(name) > -1 ? 'saved, needs fixes' : 'not started');
+      s.className = 'pill' + (cut.indexOf(name) > -1 ? ' done' : (have.indexOf(name) > -1 ? ' prog' : ''));
+      s.textContent = name + ': ' + state;
+      $('flatStatus').appendChild(s);
+    });
+    var n = ready ? cut.length : 0;
+    $('cutReady').textContent = 'Cut files ready: ' + n + ' of 3';
+  }
+
   function start(boot) {
     $('loading').hidden = true;
     if (!boot.ok) {
@@ -121,6 +135,12 @@
     $('hello').textContent = 'Hi, ' + boot.firstName + '!';
     $('beat').textContent = boot.beat;
     showPct(boot.pct);
+    showFlats(boot.flatsSaved, boot.flatsReady);
+    FlatsUI.onSaved = function (res) { showFlats(res.saved.join(', '), res.ready.join(', ')); };
+    $('openFlats').addEventListener('click', function () {
+      $('home').hidden = true;
+      FlatsUI.open(function () { $('home').hidden = false; window.scrollTo(0, 0); });
+    });
     [['folderLink', boot.folderUrl], ['docLink', boot.docUrl]].forEach(function (p) {
       $(p[0]).hidden = !p[1];
       if (p[1]) $(p[0]).href = p[1];

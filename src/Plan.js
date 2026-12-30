@@ -16,6 +16,8 @@ function getBoot() {
     beat: setting_('today_beat'),
     plan: plan,
     pct: planPct_(plan),
+    flatsSaved: String(student.flats_saved || ''),
+    flatsReady: String(student.svgs_ready || ''),
     docCurrent: !saved || saved.dirty !== true,
     folderUrl: student.folder_id ? 'https://drive.google.com/drive/folders/' + student.folder_id : '',
     docUrl: student.plan_doc_id ? 'https://docs.google.com/document/d/' + student.plan_doc_id + '/edit' : ''

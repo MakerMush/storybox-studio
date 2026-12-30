@@ -18,6 +18,7 @@ var SETTINGS_DEFAULTS = [
   ['finger_width_in', '1.0', ''],
   ['finger_depth_in', '', 'blank = ply thickness + 0.02'],
   ['tab_height_in', '0.75', ''],
+  ['wall_tab_height_in', '15', 'measure from demo box: inches from the floor to the bottom of the wall notch'],
   ['min_part_width_in', '0.25', 'update after a test cut'],
   ['today_beat', 'Mon: What moment?', 'shown on Home']
 ];

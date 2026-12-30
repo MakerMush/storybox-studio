@@ -1,0 +1,773 @@
+<script>
+var FlatsUI = (function () {
+  var G = FlatsGeo;
+  var $ = function (id) { return document.getElementById(id); };
+  var TINTS = ['#1F3A2D', '#3E6B53', '#7FA58F'];
+  var DEPTHS = [4, 9, 14];
+  var ADD = [
+    { t: 'circle', w: 4, h: 4, y: 0, basic: true },
+    { t: 'square', w: 4, h: 4, y: 0, basic: true },
+    { t: 'tri', w: 4, h: 3.46, y: 0, basic: true },
+    { t: 'hill', w: 6, h: 5, y: 0 }, { t: 'peak', w: 6, h: 8.5, y: 0 }, { t: 'building', w: 3, h: 8, y: 0 },
+    { t: 'house', w: 3.25, h: 5.75, y: 0 }, { t: 'castle', w: 3.75, h: 8, y: 0 }, { t: 'tree', w: 2.25, h: 9, y: 0 },
+    { t: 'spire', w: 1, h: 11.5, y: 0 }, { t: 'bar', w: 5, h: 1, y: 0 }, { t: 'oval', w: 4.25, h: 3.5, y: 0 },
+    { t: 'window', w: 1, h: 1.75, y: 4 }, { t: 'arch', w: 1.5, h: 2.5, y: 1.5 }
+  ];
+
+  var cfg = null;
+  var doc = null;               // {v, flats: [{cov, parts}], nid}
+  var cur = 0, sels = [], hist = [], fut = [], vis = [true, true, true], solo = -1;
+  var savedJson = '', everSaved = false, saving = false, goHome = null, clipboard = null, drag = null, ghost = null, marq = null, guides = [];
+  var cache = [null, null, null];
+  var trace = null, traceRes = null, traceInv = false;
+
+  // ----- helpers -----
+  function flat() { return doc.flats[cur]; }
+  function selected() { return flat().parts.filter(function (p) { return sels.indexOf(p.id) > -1; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function round(v) { return Math.round(v * 1000) / 1000; }
+  function visible(i) { return solo > -1 ? solo === i : vis[i]; }
+  function analyze(i) {
+    var key = JSON.stringify(doc.flats[i]);
+    if (!cache[i] || cache[i].key !== key) cache[i] = { key: key, res: G.build(doc.flats[i], cfg) };
+    return cache[i].res;
+  }
+  /** Box of a part after rotation; y measured from the top of the base band. */
+  function box(p) {
+    var pts = G.outline(p, cfg), xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1] - cfg.base; });
+    return { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+  }
+  /** Keeps sizes sane and at least a grabbable sliver of the part on the flat. */
+  function clamp(p) {
+    p.w = round(Math.max(0.3, Math.min(p.w, cfg.W)));
+    p.h = round(Math.max(G.isHole(p) ? 0.5 : 0.3, Math.min(p.h, G.MAXH)));
+    p.r = ((Math.round(p.r || 0) % 360) + 360) % 360;
+    if (!p.r) delete p.r;
+    var b = box(p), keep = 0.9, top = cfg.H - cfg.base;
+    if (b.x1 < keep) p.x += keep - b.x1; else if (b.x0 > cfg.W - keep) p.x += cfg.W - keep - b.x0;
+    if (b.y1 < keep - cfg.base) p.y += keep - cfg.base - b.y1; else if (b.y0 > top - keep) p.y += top - keep - b.y0;
+    p.x = round(p.x); p.y = round(p.y);
+    return p;
+  }
+
+  // ----- history and editing -----
+  function remember(before) { hist.push(before || JSON.stringify(doc.flats)); if (hist.length > 60) hist.shift(); fut = []; }
+  function step(from, to) {
+    if (!from.length) return;
+    to.push(JSON.stringify(doc.flats));
+    doc.flats = JSON.parse(from.pop());
+    sels = [];
+    render();
+  }
+  function editSel(fn) {
+    if (!sels.length) return;
+    remember();
+    selected().forEach(function (p) { fn(p); clamp(p); });
+    render();
+  }
+  function insert(list) {
+    remember();
+    sels = list.map(function (p) { p.id = ++doc.nid; flat().parts.push(clamp(p)); return p.id; });
+    render();
+  }
+  function removeSel() {
+    if (!sels.length) return;
+    remember();
+    flat().parts = flat().parts.filter(function (p) { return sels.indexOf(p.id) < 0; });
+    sels = [];
+    render();
+  }
+  function copy() { if (sels.length) { clipboard = clone(selected()); render(); } }
+  function paste() {
+    if (!clipboard) return;
+    insert(clone(clipboard).map(function (p) { p.x += 0.5; return p; }));
+  }
+  function sendTo(i) {
+    if (!sels.length) return;
+    remember();
+    var moving = selected();
+    flat().parts = flat().parts.filter(function (p) { return sels.indexOf(p.id) < 0; });
+    doc.flats[i].parts = doc.flats[i].parts.concat(moving);
+    cur = i;
+    render();
+  }
+  function nudge(dx, dy, alt) { editSel(function (p) { p.x += dx; if (alt) p.h += dy; else p.y += dy; }); }
+  function rotate(deg) { editSel(function (p) { p.r = (p.r || 0) + deg; }); }
+  var ACTS = {
+    undo: function () { step(hist, fut); },
+    redo: function () { step(fut, hist); },
+    dup: function () { if (sels.length) insert(clone(selected()).map(function (p) { p.x += 0.5; return p; })); },
+    del: removeSel,
+    rotl: function () { rotate(-15); },
+    rotr: function () { rotate(15); },
+    turn: function () { rotate(90); },
+    cutout: function () { editSel(function (p) { p.cut = !G.isHole(p); }); },
+    copy: copy,
+    cutclip: function () { copy(); removeSel(); },
+    paste: paste
+  };
+
+  // ----- snapping -----
+  function targets(skip) {
+    var xs = [0, cfg.W, cfg.W / 2, cfg.W / 3, cfg.W * 2 / 3];
+    var ys = [0, cfg.tabB - cfg.base, cfg.tabB + cfg.tabH - cfg.base];
+    flat().parts.forEach(function (p) {
+      if (skip.indexOf(p.id) > -1) return;
+      var b = box(p);
+      xs.push(b.x0, b.x1); ys.push(b.y0, b.y1);
+    });
+    return { x: xs, y: ys };
+  }
+  function snap(edges, list) {
+    var best = null;
+    edges.forEach(function (e) {
+      list.forEach(function (t) {
+        var d = t - e;
+        if (Math.abs(d) <= 0.25 && (!best || Math.abs(d) < Math.abs(best.d))) best = { d: d, t: t };
+      });
+    });
+    return best;
+  }
+
+  // ----- drawing -----
+  function poly(p) {
+    return 'M' + G.outline(p, cfg).map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3); }).join(' L') + ' Z';
+  }
+  function piecePath(piece) { return G.pathData(piece, function (x) { return x; }, function (y) { return y; }); }
+  function rectSvg(x, y, w, h, fill, extra) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '" ' + (extra || '') + '/>';
+  }
+  function textSvg(x, y, text, size, fill) {
+    return '<text x="' + x + '" y="' + (-y) + '" transform="scale(1,-1)" font-size="' + size + '" font-weight="700" text-anchor="middle" fill="' + fill + '" pointer-events="none">' + text + '</text>';
+  }
+  var NS = 'vector-effect="non-scaling-stroke"';
+
+  function drawCanvas() {
+    var W = cfg.W, H = cfg.H, f = flat(), out = [], i;
+    var res = drag ? null : analyze(cur);
+    out.push(rectSvg(0, 0, W, H, '#FFFDF6'));
+    for (i = 1; i < W; i++) out.push('<path d="M' + i + ',0 V' + H + '" stroke="#EFE9D2" ' + NS + '/>');
+    for (i = 1; i < H; i++) out.push('<path d="M0,' + i + ' H' + W + '" stroke="#EFE9D2" ' + NS + '/>');
+    // walls, their notches, the false floor and its slots
+    out.push(rectSvg(-0.5, -0.6, 0.5, H + 0.6, '#C9A877'), rectSvg(W, -0.6, 0.5, H + 0.6, '#C9A877'), rectSvg(0, -0.6, W, 0.6, '#C9A877'));
+    out.push(rectSvg(-0.5, cfg.tabB, 0.5, cfg.tabH, '#8C6A43'), rectSvg(W, cfg.tabB, 0.5, cfg.tabH, '#8C6A43'));
+    cfg.slots.forEach(function (s) { out.push(rectSvg(s * W - cfg.fingerW / 2, -cfg.fingerD, cfg.fingerW, cfg.fingerD, '#8C6A43')); });
+    [1, 2].forEach(function (k) { out.push('<path d="M' + (k * W / 3) + ',0 V' + H + '" stroke="#CFC7A8" stroke-width="2" stroke-dasharray="3 4" ' + NS + '/>'); });
+    f.cov.forEach(function (on, k) {
+      if (on) return;
+      out.push(rectSvg(k * W / 3, 0, W / 3, H, 'url(#hatch)'), textSvg(k * W / 3 + W / 6, H - 0.9, 'No floor here', 0.5, '#55625A'));
+    });
+    // other flats, ghosted
+    for (i = 2; i >= 0; i--) {
+      if (i === cur || !visible(i)) continue;
+      out.push('<g opacity="0.18" pointer-events="none">' + analyze(i).pieces.map(function (p) {
+        return '<path d="' + piecePath(p) + '" fill="' + TINTS[i] + '"/>';
+      }).join('') + '</g>');
+    }
+    // this flat: exactly what will be cut (while dragging, the raw shapes are faster)
+    if (res) {
+      res.pieces.forEach(function (p) {
+        out.push('<path d="' + piecePath(p) + '" fill="' + TINTS[cur] + '" ' + (p.loose ? 'stroke="#B7791F" stroke-width="3" stroke-dasharray="4 4" ' + NS : '') + '/>');
+      });
+    } else {
+      G.runsOf(f.cov).forEach(function (r) { out.push(rectSvg(r.a * W / 3, 0, (r.b - r.a) * W / 3, cfg.base, TINTS[cur])); });
+      f.parts.forEach(function (p) { if (!G.isHole(p)) out.push('<path d="' + poly(p) + '" fill="' + TINTS[cur] + '"/>'); });
+      f.parts.forEach(function (p) { if (G.isHole(p)) out.push('<path d="' + poly(p) + '" fill="#FFFDF6"/>'); });
+    }
+    // invisible hit shapes, cutouts on top
+    f.parts.slice().sort(function (a, b) { return G.isHole(a) - G.isHole(b); }).forEach(function (p) {
+      var hole = G.isHole(p), on = sels.indexOf(p.id) > -1;
+      out.push('<path data-id="' + p.id + '" d="' + poly(p) + '" fill="transparent" stroke="' + (on ? '#E0872A' : (hole ? '#55625A' : 'none')) + '" stroke-width="' + (on ? 2.5 : 1.5) + '" stroke-dasharray="5 3" ' + NS + '/>');
+    });
+    guides.forEach(function (g) {
+      var d = g.a === 'x' ? 'M' + g.v + ',0 V' + H : 'M0,' + (g.v + cfg.base) + ' H' + W;
+      out.push('<path d="' + d + '" stroke="#E0872A" stroke-dasharray="6 4" ' + NS + '/>');
+    });
+    if (ghost) out.push('<path d="' + poly(ghost) + '" fill="#2C6B4B" fill-opacity="0.3" stroke="#2C6B4B" stroke-dasharray="5 3" ' + NS + '/>');
+    if (marq) out.push(rectSvg(Math.min(marq.x0, marq.x1), Math.min(marq.y0, marq.y1), Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0), '#2C6B4B', 'fill-opacity="0.12" stroke="#2C6B4B" ' + NS));
+    if (sels.length === 1 && selected().length) out.push(handles(selected()[0]));
+
+    $('canvas').setAttribute('viewBox', '-0.6 ' + (-H - 0.4) + ' ' + (W + 1.2) + ' ' + (H + 1.1));
+    $('canvas').innerHTML = '<defs><pattern id="hatch" width="0.5" height="0.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.5" height="0.5" fill="#F5F1E3"/><rect width="0.14" height="0.5" fill="#CFC7A8"/></pattern></defs><g id="world" transform="scale(1,-1)">' + out.join('') + '</g>';
+  }
+
+  function handlePoint(p, lx, ly) {
+    var th = (p.r || 0) * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+    return [p.x + p.w / 2 + lx * co + ly * si, p.y + cfg.base + p.h / 2 - lx * si + ly * co];
+  }
+  function handles(p) {
+    var out = [], pad = 0.3;
+    [['l', -1, 0], ['r', 1, 0], ['t', 0, 1], ['b', 0, -1], ['tl', -1, 1], ['tr', 1, 1]].forEach(function (d) {
+      var q = handlePoint(p, d[1] * (p.w / 2 + pad), d[2] * (p.h / 2 + pad));
+      out.push(rectSvg(q[0] - 0.22, q[1] - 0.22, 0.44, 0.44, '#fff', 'data-h="' + d[0] + '" stroke="#2C6B4B" stroke-width="2.5" ' + NS));
+    });
+    var up = p.h / 2 + 1.2, rp = handlePoint(p, 0, up);
+    if (rp[1] > cfg.H - 0.3) rp = handlePoint(p, 0, -up);
+    out.push('<circle data-h="rot" cx="' + rp[0] + '" cy="' + rp[1] + '" r="0.3" fill="#fff" stroke="#2C6B4B" stroke-width="3" ' + NS + '/>');
+    return out.join('');
+  }
+
+  function drawGuest() {
+    var W = cfg.W, H = cfg.H, eye = 36, out = [rectSvg(0, -H, W, H, '#E8DDB5')];
+    for (var i = 2; i >= 0; i--) {
+      if (!visible(i)) continue;
+      // Farther flats look smaller from where the guest stands.
+      var k = eye / (eye + DEPTHS[i]);
+      out.push('<g transform="translate(' + (W / 2) + ',' + (-H / 2) + ') scale(' + k + ',' + (-k) + ') translate(' + (-W / 2) + ',' + (-H / 2) + ')">' +
+        analyze(i).pieces.map(function (p) { return '<path d="' + piecePath(p) + '" fill="' + TINTS[i] + '"/>'; }).join('') + '</g>');
+    }
+    $('guest').setAttribute('viewBox', '0 ' + (-H) + ' ' + W + ' ' + H);
+    $('guest').innerHTML = out.join('');
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (tag === 'button') e.type = 'button';
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function button(cls, text, fn, pressed) {
+    var b = el('button', cls, text);
+    b.addEventListener('click', fn);
+    if (pressed !== undefined) b.setAttribute('aria-pressed', pressed);
+    return b;
+  }
+
+  function drawPanels() {
+    $('layers').textContent = '';
+    G.NAMES.forEach(function (name, i) {
+      var f = doc.flats[i], res = analyze(i);
+      var card = el('div', 'lay' + (i === cur ? ' on' : '') + (visible(i) ? '' : ' off'));
+      var head = el('div', 'row');
+      var pick = function () { cur = i; sels = []; render(); };
+      var problem = !res.empty && !res.ok;
+      head.appendChild(button('name', name + ', ' + DEPTHS[i] + ' in' + (problem ? ' (fix)' : ''), pick, i === cur));
+      head.appendChild(button('mini' + (vis[i] ? ' on' : ''), 'Show', function () { vis[i] = !vis[i]; solo = -1; render(); }, vis[i]));
+      head.appendChild(button('mini' + (solo === i ? ' on' : ''), 'Solo', function () { solo = solo === i ? -1 : i; render(); }, solo === i));
+      card.appendChild(head);
+      var thirds = el('div', 'thirds');
+      ['Left', 'Middle', 'Right'].forEach(function (label, k) {
+        thirds.appendChild(button('mini' + (f.cov[k] ? ' on' : ''), label, function () {
+          remember();
+          doc.flats[i].cov[k] = !doc.flats[i].cov[k];
+          cur = i; sels = [];
+          render();
+        }, f.cov[k]));
+      });
+      card.appendChild(thirds);
+      $('layers').appendChild(card);
+    });
+
+    $('sendTo').textContent = '';
+    $('sendTo').appendChild(el('span', 'muted', 'Move selected to:'));
+    G.NAMES.forEach(function (name, i) {
+      if (i === cur) return;
+      var b = button('btn', name, function () { sendTo(i); });
+      b.disabled = !sels.length;
+      $('sendTo').appendChild(b);
+    });
+
+    var res = analyze(cur), names = G.partNames(flat().parts);
+    $('checks').textContent = '';
+    res.checks.forEach(function (c) {
+      var d = el('div', 'check'), head = el('div', 'row');
+      head.appendChild(el('b', 'grow', c.label));
+      head.appendChild(el('span', 'pill ' + { ok: 'done', warn: 'prog', error: 'bad' }[c.level], { ok: 'Pass', warn: 'Heads up', error: 'Fix' }[c.level]));
+      d.appendChild(head);
+      d.appendChild(el('p', 'muted', c.text));
+      $('checks').appendChild(d);
+    });
+
+    $('partList').textContent = '';
+    flat().parts.forEach(function (p) {
+      var on = sels.indexOf(p.id) > -1;
+      $('partList').appendChild(button('mini' + (on ? ' on' : ''), names[p.id], function () { sels = [p.id]; render(); }, on));
+    });
+    if (!flat().parts.length) $('partList').appendChild(el('span', 'muted', 'None yet.'));
+
+    var s = selected();
+    $('selText').textContent = s.length === 1
+      ? names[s[0].id] + (G.isHole(s[0]) ? ' (cutout)' : '') + ': ' + s[0].w.toFixed(2) + ' in wide, ' + s[0].h.toFixed(2) + ' in tall' + (s[0].r ? ', turned ' + s[0].r + ' degrees' : '') + ', ' + box(s[0]).y0.toFixed(2) + ' in above the base band'
+      : (s.length ? s.length + ' parts selected.' : '');
+    $('fTitle').textContent = G.NAMES[cur] + ' flat';
+    Array.prototype.forEach.call(document.querySelectorAll('#flats [data-sel]'), function (b) { b.disabled = !sels.length; });
+    document.querySelector('#flats [data-act=undo]').disabled = !hist.length;
+    document.querySelector('#flats [data-act=redo]').disabled = !fut.length;
+    document.querySelector('#flats [data-act=paste]').disabled = !clipboard;
+    $('fDownload').disabled = !res.ok;
+    $('fDownload').textContent = 'Download ' + G.NAMES[cur] + ' SVG';
+    var dirty = isDirty();
+    $('fSaved').textContent = dirty ? 'Not saved yet' : (everSaved ? 'Saved ✓' : 'Nothing to save yet');
+    $('fSaved').className = 'pill' + (dirty ? ' prog' : (everSaved ? ' done' : ''));
+  }
+
+  function render() {
+    drawCanvas();
+    if (!drag) { drawGuest(); drawPanels(); }
+  }
+
+  // ----- pointer work on the canvas -----
+  function at(ev) {
+    var world = $('world'), pt = $('canvas').createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    var q = pt.matrixTransform(world.getScreenCTM().inverse());
+    return { x: q.x, y: q.y };
+  }
+  function track(move, done) {
+    function up(ev) {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      done(ev);
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  function canvasDown(ev) {
+    if (ev.button) return;
+    ev.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var hn = ev.target.getAttribute('data-h');
+    var id = Number(ev.target.getAttribute('data-id'));
+    var start = at(ev);
+    if (hn) return startDrag(start, hn);
+    if (id) {
+      if (ev.shiftKey) {
+        var k = sels.indexOf(id);
+        if (k > -1) sels.splice(k, 1); else sels.push(id);
+        return render();
+      }
+      var already = sels.indexOf(id) > -1;
+      if (!already) sels = [id];
+      render();
+      return startDrag(start, 'move', already && sels.length > 1 ? id : 0);
+    }
+    var base = ev.shiftKey ? sels.slice() : [];
+    sels = base.slice();
+    track(function (e) {
+      var q = at(e);
+      marq = { x0: start.x, y0: start.y, x1: q.x, y1: q.y };
+      var x0 = Math.min(start.x, q.x), x1 = Math.max(start.x, q.x), y0 = Math.min(start.y, q.y) - cfg.base, y1 = Math.max(start.y, q.y) - cfg.base;
+      sels = base.concat(flat().parts.filter(function (p) {
+        var b = box(p);
+        return base.indexOf(p.id) < 0 && b.x0 < x1 && b.x1 > x0 && b.y0 < y1 && b.y1 > y0;
+      }).map(function (p) { return p.id; }));
+      drawCanvas();
+    }, function () { marq = null; render(); });
+    render();
+  }
+
+  function startDrag(start, mode, clickId) {
+    var before = JSON.stringify(doc.flats);
+    var from = clone(selected());
+    if (!from.length) return;
+    var ids = sels.slice(), t = targets(ids), moved = false;
+    var boxes = from.map(box);
+    var gx0 = Math.min.apply(null, boxes.map(function (b) { return b.x0; })), gx1 = Math.max.apply(null, boxes.map(function (b) { return b.x1; }));
+    var gy0 = Math.min.apply(null, boxes.map(function (b) { return b.y0; })), gy1 = Math.max.apply(null, boxes.map(function (b) { return b.y1; }));
+    var p0 = from[0];
+    var cx = p0.x + p0.w / 2, cy = p0.y + cfg.base + p0.h / 2;
+    var angle = function (q) { return Math.atan2(q.x - cx, q.y - cy) * 180 / Math.PI; };
+
+    function apply(next) {
+      flat().parts = flat().parts.map(function (p) {
+        for (var i = 0; i < next.length; i++) if (next[i].id === p.id) return next[i];
+        return p;
+      });
+    }
+
+    track(function (ev) {
+      var q = at(ev), dx = q.x - start.x, dy = q.y - start.y, mag = $('mag').checked;
+      if (!moved && Math.hypot(dx, dy) < 0.1) return;
+      moved = true;
+      drag = true;
+      guides = [];
+      if (mode === 'move') {
+        if (mag) {
+          var sx = snap([gx0 + dx, gx1 + dx], t.x), sy = snap([gy0 + dy, gy1 + dy], t.y);
+          if (sx) { dx += sx.d; guides.push({ a: 'x', v: sx.t }); }
+          if (sy) { dy += sy.d; guides.push({ a: 'y', v: sy.t }); }
+        }
+        apply(from.map(function (p) { return clamp(Object.assign(clone(p), { x: p.x + dx, y: p.y + dy })); }));
+      } else if (mode === 'rot') {
+        var r = (p0.r || 0) + angle(q) - angle(start), near = Math.round(r / 15) * 15;
+        if (ev.shiftKey || (mag && Math.abs(r - near) < 3)) r = near;
+        apply([clamp(Object.assign(clone(p0), { r: r }))]);
+      } else {
+        var hx = mode.indexOf('r') > -1 ? 1 : (mode.indexOf('l') > -1 ? -1 : 0);
+        var hy = mode.indexOf('t') > -1 ? 1 : (mode === 'b' ? -1 : 0);
+        var th = (p0.r || 0) * Math.PI / 180, co = Math.cos(th), si = Math.sin(th);
+        var nw = p0.w + hx * (dx * co - dy * si), nh = p0.h + hy * (dx * si + dy * co);
+        if (mag && !p0.r && !ev.shiftKey) {
+          if (hx) {
+            var ex = hx > 0 ? p0.x + nw : p0.x + p0.w - nw, bx = snap([ex], t.x);
+            if (bx) { nw += hx * bx.d; guides.push({ a: 'x', v: bx.t }); }
+          }
+          if (hy) {
+            var ey = hy > 0 ? p0.y + nh : p0.y + p0.h - nh, by = snap([ey], t.y);
+            if (by) { nh += hy * by.d; guides.push({ a: 'y', v: by.t }); }
+          }
+        }
+        nw = Math.max(0.3, Math.min(cfg.W, nw));
+        nh = Math.max(0.3, Math.min(G.MAXH, nh));
+        if (ev.shiftKey) {
+          var scale = hx && hy ? Math.max(nw / p0.w, nh / p0.h) : (hx ? nw / p0.w : nh / p0.h);
+          scale = Math.min(scale, cfg.W / p0.w, G.MAXH / p0.h);
+          nw = p0.w * scale; nh = p0.h * scale;
+        }
+        // Keep the opposite edge still, also when the part is turned.
+        var ox = hx * (nw - p0.w) / 2, oy = hy * (nh - p0.h) / 2;
+        var ncx = p0.x + p0.w / 2 + ox * co + oy * si, ncy = p0.y + p0.h / 2 - ox * si + oy * co;
+        apply([clamp(Object.assign(clone(p0), { x: ncx - nw / 2, y: ncy - nh / 2, w: nw, h: nh }))]);
+      }
+      drawCanvas();
+    }, function () {
+      drag = null;
+      guides = [];
+      if (moved) remember(before);
+      else if (clickId) sels = [clickId];
+      render();
+    });
+  }
+
+  // ----- shape tiles: tap to drop in the middle, or drag onto the flat -----
+  function tileDown(def, ev) {
+    var x0 = ev.clientX, y0 = ev.clientY, moved = false;
+    function partAt(cx, y) { return clamp({ id: 0, t: def.t, x: cx - def.w / 2, y: y, w: def.w, h: def.h }); }
+    track(function (e) {
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+      moved = true;
+      var r = $('canvas').getBoundingClientRect();
+      ghost = null;
+      if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+        var q = at(e);
+        ghost = partAt(q.x, Math.max(0, q.y - cfg.base - def.h / 2));
+        if ($('mag').checked) {
+          var t = targets([]), b = box(ghost);
+          var sx = snap([b.x0, b.x1], t.x), sy = snap([b.y0, b.y1], t.y);
+          if (sx) ghost.x = round(ghost.x + sx.d);
+          if (sy) ghost.y = round(ghost.y + sy.d);
+        }
+      }
+      drawCanvas();
+    }, function (e) {
+      var drop = ghost;
+      ghost = null;
+      if (e.type === 'pointercancel') return render();
+      if (drop) insert([drop]);
+      else if (!moved) insert([partAt(cfg.W / 2, def.y)]);
+      else render();
+    });
+  }
+
+  function buildTiles() {
+    ADD.forEach(function (def) {
+      var b = el('button', 'tile');
+      var p = { t: def.t, x: 0, y: -cfg.base, w: def.w, h: def.h };
+      var size = Math.max(def.w, def.h);
+      var fill = G.isHole(p) ? 'fill="#FFFDF6" stroke="#55625A" stroke-dasharray="4 3" ' + NS : 'fill="#2C6B4B"';
+      b.innerHTML = '<svg viewBox="' + ((def.w - size) / 2) + ' ' + (-(def.h + size) / 2) + ' ' + size + ' ' + size + '" aria-hidden="true"><path transform="scale(1,-1)" d="' + poly(p) + '" ' + fill + '/></svg>';
+      b.appendChild(document.createTextNode(G.LABELS[def.t]));
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); tileDown(def, ev); });
+      // Keyboard activation; pointer taps are handled above.
+      b.addEventListener('click', function (ev) { if (ev.detail === 0) insert([{ t: def.t, x: (cfg.W - def.w) / 2, y: def.y, w: def.w, h: def.h }]); });
+      $(def.basic ? 'basic' : 'premade').appendChild(b);
+    });
+  }
+
+  // ----- trace a picture -----
+  function traceMsg(t) { $('traceMsg').textContent = t; }
+  function loadSrc(src) {
+    var img = new Image();
+    img.onload = function () {
+      var sc = Math.min(1, 160 / Math.max(img.width, img.height));
+      var w = Math.max(8, Math.round(img.width * sc)), h = Math.max(8, Math.round(img.height * sc));
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d');
+      cx.drawImage(img, 0, 0, w, h);
+      var d = cx.getImageData(0, 0, w, h).data;
+      var gray = new Uint8Array(w * h), alpha = new Uint8Array(w * h);
+      for (var i = 0; i < w * h; i++) {
+        gray[i] = Math.round(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]);
+        alpha[i] = d[4 * i + 3];
+      }
+      trace = { w: w, h: h, gray: gray, alpha: alpha };
+      $('traceImg').src = cv.toDataURL('image/png');
+      runTrace();
+    };
+    img.onerror = function () { traceMsg('That file did not open as a picture. Try a PNG or JPG.'); };
+    img.src = src;
+  }
+  function readFile(f) {
+    var rd = new FileReader();
+    rd.onload = function () { loadSrc(rd.result); };
+    rd.onerror = function () { traceMsg('That file could not be read.'); };
+    rd.readAsDataURL(f);
+  }
+  function sample(kind) {
+    var cv = document.createElement('canvas');
+    cv.width = 200; cv.height = 130;
+    var c = cv.getContext('2d');
+    c.fillStyle = '#F3E9CF'; c.fillRect(0, 0, 200, 130);
+    c.fillStyle = '#25332B';
+    function tri(a, b, d) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.fill(); }
+    if (kind === 'skyline') {
+      [[0, 30, 62], [30, 24, 84], [54, 20, 52], [74, 28, 96], [102, 18, 70], [120, 26, 56], [146, 22, 88], [168, 32, 64]].forEach(function (b) { c.fillRect(b[0], 130 - b[2], b[1], b[2]); });
+      tri([80, 34], [86, 12], [92, 34]);
+    } else if (kind === 'pine') {
+      c.fillRect(94, 96, 12, 34);
+      tri([100, 8], [132, 60], [68, 60]); tri([100, 30], [139, 76], [61, 76]); tri([100, 54], [146, 98], [54, 98]);
+    } else {
+      c.fillRect(30, 60, 140, 70);
+      [22, 142].forEach(function (x) { c.fillRect(x, 36, 36, 94); for (var k = 0; k < 3; k++) c.fillRect(x + k * 14, 27, 8, 9); });
+      for (var k = 0; k < 6; k++) c.fillRect(66 + k * 18, 52, 10, 9);
+      c.fillRect(92, 20, 16, 40); tri([88, 22], [100, 4], [112, 22]);
+    }
+    loadSrc(cv.toDataURL('image/png'));
+  }
+  /** Biggest dark (or light) blob, walked around its edge and simplified. */
+  function computeTrace(tr, tt, inv, det) {
+    var w = tr.w + 2, h = tr.h + 2, m = new Uint8Array(w * h), t = tt * 255, x, y, i;
+    for (y = 0; y < tr.h; y++) for (x = 0; x < tr.w; x++) {
+      i = y * tr.w + x;
+      if (tr.alpha[i] >= 128 && (inv ? tr.gray[i] > t : tr.gray[i] < t)) m[(y + 1) * w + x + 1] = 1;
+    }
+    var lab = new Int32Array(w * h), best = 0, bestId = 0, id = 0, st = [];
+    for (i = 0; i < w * h; i++) {
+      if (!m[i] || lab[i]) continue;
+      id++;
+      var n = 0;
+      st.push(i); lab[i] = id;
+      while (st.length) {
+        var c = st.pop();
+        n++;
+        var px = c % w, py = (c - px) / w;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var nx = px + dx, ny = py + dy, j = ny * w + nx;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && m[j] && !lab[j]) { lab[j] = id; st.push(j); }
+        }
+      }
+      if (n > best) { best = n; bestId = id; }
+    }
+    if (best < 12) return null;
+    for (i = 0; i < w * h; i++) m[i] = lab[i] === bestId ? 1 : 0;
+    var sx = -1, sy = -1;
+    for (y = 0; y < h && sx < 0; y++) for (x = 0; x < w; x++) if (m[y * w + x]) { sx = x; sy = y; break; }
+    var D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    var ring = [[sx, sy]], cx = sx, cy = sy, bd = 4, firstD = -1, steps = 0;
+    while (steps++ < 60000) {
+      var found = -1;
+      for (var k = 1; k <= 8; k++) {
+        var d = (bd + k) % 8, ax = cx + D[d][0], ay = cy + D[d][1];
+        if (ax >= 0 && ay >= 0 && ax < w && ay < h && m[ay * w + ax]) { found = d; break; }
+      }
+      if (found < 0) break;
+      if (firstD < 0) firstD = found;
+      else if (cx === sx && cy === sy && found === firstD) break;
+      cx += D[found][0]; cy += D[found][1];
+      ring.push([cx, cy]);
+      bd = found % 2 === 0 ? (found + 6) % 8 : (found + 5) % 8;
+    }
+    if (ring.length > 1 && ring[ring.length - 1][0] === sx && ring[ring.length - 1][1] === sy) ring.pop();
+    if (ring.length < 3) return null;
+    var eps = 0.5 + (1 - det) * 5, pts = ring.concat([ring[0]]), keep = new Uint8Array(pts.length);
+    keep[0] = 1; keep[pts.length - 1] = 1;
+    function dist(p, a, b) {
+      var lx = b[0] - a[0], ly = b[1] - a[1], l = Math.hypot(lx, ly);
+      return l ? Math.abs(ly * (p[0] - a[0]) - lx * (p[1] - a[1])) / l : Math.hypot(p[0] - a[0], p[1] - a[1]);
+    }
+    var stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      var ab = stack.pop(), md = 0, mi = -1;
+      for (i = ab[0] + 1; i < ab[1]; i++) {
+        var dd = dist(pts[i], pts[ab[0]], pts[ab[1]]);
+        if (dd > md) { md = dd; mi = i; }
+      }
+      if (md > eps && mi > 0) { keep[mi] = 1; stack.push([ab[0], mi], [mi, ab[1]]); }
+    }
+    var simp = [];
+    pts.forEach(function (p, q) { if (keep[q] && q < pts.length - 1) simp.push([p[0] - 1, p[1] - 1]); });
+    if (simp.length < 3) return null;
+    var xs = simp.map(function (p) { return p[0]; }), ys = simp.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
+    var bw = Math.max(1, Math.max.apply(null, xs) - x0), bh = Math.max(1, Math.max.apply(null, ys) - y0);
+    return { px: simp, bw: bw, bh: bh, norm: simp.map(function (p) { return [round((p[0] - x0) / bw), round((p[1] - y0) / bh)]; }) };
+  }
+  function runTrace() {
+    if (!trace) return;
+    traceRes = computeTrace(trace, Number($('tth').value), traceInv, Number($('tdet').value));
+    $('traceBox').hidden = false;
+    $('traceOut').setAttribute('viewBox', '0 0 ' + trace.w + ' ' + trace.h);
+    $('traceOut').innerHTML = traceRes ? '<polygon points="' + traceRes.px.map(function (q) { return (q[0] + 0.5) + ',' + (q[1] + 0.5); }).join(' ') + '" fill="#2C6B4B" stroke="#1E2B24"/>' : '';
+    $('useTrace').disabled = !traceRes;
+    traceMsg(traceRes ? 'Outline has ' + traceRes.px.length + ' points.' : 'No shape at this threshold. Move the slider or switch dark and light.');
+  }
+  function useTrace() {
+    if (!traceRes) return;
+    var aspect = traceRes.bw / traceRes.bh, h = Number($('trh').value), w = h * aspect;
+    if ($('trKeep').checked) { if (w > cfg.W) { w = cfg.W; h = w / aspect; } }
+    else w = cfg.W / 2;
+    insert([{ t: 'trace', pts: traceRes.norm, x: (cfg.W - w) / 2, y: 0, w: w, h: h }]);
+  }
+  function showTab(t) {
+    $('pStamp').hidden = t;
+    $('pTrace').hidden = !t;
+    $('tabStamp').classList.toggle('on', !t);
+    $('tabTrace').classList.toggle('on', t);
+  }
+
+  // ----- keyboard and clipboard -----
+  function typing(t) { return t && (t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA'); }
+  function onKey(ev) {
+    if ($('flats').hidden || !doc || drag || typing(ev.target)) return;
+    var mod = ev.ctrlKey || ev.metaKey, key = ev.key.toLowerCase();
+    if (mod) {
+      var act = key === 'z' ? (ev.shiftKey ? 'redo' : 'undo') : { y: 'redo', d: 'dup', c: 'copy', x: 'cutclip' }[key];
+      if (act) { ev.preventDefault(); ACTS[act](); }
+      return;
+    }
+    if (!sels.length) return;
+    var s = ev.shiftKey ? 1 : 0.25;
+    var moves = { arrowleft: [-s, 0], arrowright: [s, 0], arrowup: [0, s], arrowdown: [0, -s] };
+    if (moves[key]) { ev.preventDefault(); nudge(moves[key][0], moves[key][1], ev.altKey); }
+    else if (key === 'delete' || key === 'backspace') { ev.preventDefault(); removeSel(); }
+    else if (key === 'escape') { sels = []; render(); }
+    else if (ev.code === 'BracketLeft' || ev.code === 'BracketRight') { ev.preventDefault(); rotate((ev.code === 'BracketLeft' ? -1 : 1) * (ev.shiftKey ? 1 : 15)); }
+  }
+  function onPaste(ev) {
+    if ($('flats').hidden || !doc || typing(ev.target)) return;
+    var items = (ev.clipboardData && ev.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === 'file' && /^image\//.test(items[i].type)) {
+        ev.preventDefault();
+        showTab(true);
+        readFile(items[i].getAsFile());
+        return;
+      }
+    }
+    if (clipboard) { ev.preventDefault(); paste(); }
+  }
+
+  // ----- load, save, download -----
+  function snapshot() { return JSON.stringify({ v: 1, flats: doc.flats, nid: doc.nid }); }
+  function isDirty() { return !!doc && JSON.stringify(doc.flats) !== savedJson; }
+  function message(t) { $('fMsg').textContent = t; }
+
+  function save() {
+    if (saving) return;
+    var svgs = {}, ready = [], broken = [];
+    G.NAMES.forEach(function (name, i) {
+      var res = analyze(i);
+      svgs[name] = res.ok ? G.toSVG(res.pieces) : null;
+      if (res.ok) ready.push(name);
+      else if (!res.empty) broken.push(name);
+    });
+    var sent = JSON.stringify(doc.flats);
+    saving = true;
+    $('fSave').disabled = true;
+    message('Saving...');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        saving = false;
+        $('fSave').disabled = false;
+        savedJson = sent;
+        everSaved = true;
+        message('Saved to your folder. ' + (ready.length ? 'Cut files ready: ' + ready.join(', ') + '.' : 'No cut files yet.') +
+          (broken.length ? ' Fix the red checks on ' + broken.join(', ') + ' to get a cut file.' : ''));
+        drawPanels();
+        if (FlatsUI.onSaved) FlatsUI.onSaved(res);
+      })
+      .withFailureHandler(function (err) {
+        saving = false;
+        $('fSave').disabled = false;
+        console.error(err);
+        message('Not saved. Keep this tab open and try again. ' + (err && err.message ? err.message : ''));
+      })
+      .saveFlats(snapshot(), svgs);
+  }
+
+  function download() {
+    var res = analyze(cur);
+    if (!res.ok) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([G.toSVG(res.pieces)], { type: 'image/svg+xml' }));
+    a.download = G.NAMES[cur] + '.svg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function wire() {
+    $('fBack').addEventListener('click', function () { $('flats').hidden = true; goHome(); });
+    $('fSave').addEventListener('click', save);
+    $('fDownload').addEventListener('click', download);
+    $('canvas').addEventListener('pointerdown', canvasDown);
+    Array.prototype.forEach.call(document.querySelectorAll('#flats [data-act]'), function (b) {
+      b.addEventListener('click', function () { ACTS[b.dataset.act](); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#flats [data-sample]'), function (b) {
+      b.addEventListener('click', function () { sample(b.dataset.sample); });
+    });
+    $('tabStamp').addEventListener('click', function () { showTab(false); });
+    $('tabTrace').addEventListener('click', function () { showTab(true); });
+    $('traceFile').addEventListener('change', function () { if (this.files[0]) readFile(this.files[0]); this.value = ''; });
+    $('tth').addEventListener('input', runTrace);
+    $('tdet').addEventListener('input', runTrace);
+    $('trh').addEventListener('input', function () { $('trhText').textContent = this.value + ' in'; });
+    [['invDark', false], ['invLight', true]].forEach(function (o) {
+      $(o[0]).addEventListener('click', function () {
+        traceInv = o[1];
+        $('invDark').classList.toggle('on', !traceInv);
+        $('invLight').classList.toggle('on', traceInv);
+        runTrace();
+      });
+    });
+    $('useTrace').addEventListener('click', useTrace);
+    $('squint').addEventListener('change', function () { $('guest').classList.toggle('squint', this.checked); });
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    window.addEventListener('beforeunload', function (e) {
+      if (isDirty()) { e.preventDefault(); e.returnValue = ''; }
+    });
+  }
+
+  function start(data) {
+    cfg = G.config(data.settings);
+    DEPTHS = String(data.settings.station_depths_in || '4, 9, 14').split(',').map(Number);
+    var saved = data.json ? JSON.parse(data.json) : null;
+    doc = saved && saved.flats ? saved : { v: 1, nid: 0, flats: [0, 1, 2].map(function () { return { cov: [true, true, true], parts: [] }; }) };
+    savedJson = JSON.stringify(doc.flats);
+    everSaved = !!saved;
+    buildTiles();
+    wire();
+    message('');
+    $('fCols').hidden = false;
+    render();
+  }
+
+  var loading = false;
+  function open(back) {
+    goHome = back;
+    $('flats').hidden = false;
+    window.scrollTo(0, 0);
+    if (doc || loading) return;
+    loading = true;
+    message('Opening your flats...');
+    google.script.run
+      .withSuccessHandler(function (data) { loading = false; start(data); })
+      .withFailureHandler(function (err) {
+        loading = false;
+        console.error(err);
+        message('Your flats could not load. Go back to My Box and try again; if it still fails, tell Mush.');
+      })
+      .getFlats();
+  }
+
+  return { open: open, onSaved: null };
+})();
+</script>
