@@ -5,6 +5,10 @@
 <?!= include('Styles') ?>
 </head>
 <body>
+<div class="banners" role="alert">
+  <p id="netBanner" hidden>You're offline. Keep this tab open; your typing saves when the Wi-Fi is back.</p>
+  <p id="staleBanner" hidden>Your box was saved from another tab or computer, so this tab is read-only now. Copy anything you still need, then refresh this page (Ctrl+R) or close this tab.</p>
+</div>
 <div class="wrap" id="home">
   <header>
     <h1>Storybox Studio</h1>
@@ -12,6 +16,7 @@
   </header>
 
   <p id="loading">Opening your box...</p>
+  <p><button type="button" class="btn" id="retry" hidden>Try again</button></p>
 
   <section id="gate" class="card" hidden>
     <h2>You're not on the Storybox roster</h2>
@@ -36,6 +41,8 @@
         <button type="button" class="btn primary" id="openFlats">Design my flats</button>
         <a class="btn" id="folderLink" target="_blank" rel="noopener">Open my Drive folder</a>
         <a class="btn" id="docLink" target="_blank" rel="noopener">Open my Story Plan Doc</a>
+        <button type="button" class="btn" id="openLights">Lights prompt card</button>
+        <button type="button" class="btn" id="openTeacher" hidden>Teacher view</button>
       </div>
     </section>
 
@@ -89,6 +96,9 @@
   </main>
 </div>
 <?!= include('FlatsView') ?>
+<?!= include('LightsView') ?>
+<?!= include('TeacherView') ?>
+<?!= include('Net') ?>
 <?!= include('Clipper') ?>
 <?!= include('FlatsGeo') ?>
 <?!= include('FlatsUI') ?>

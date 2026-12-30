@@ -1,0 +1,54 @@
+<script>
+/** Shared by every view: timed server calls, the offline notice and the two-tab guard. */
+var Net = (function () {
+  var session = Math.random().toString(36).slice(2);
+  var stale = false, staleHooks = [], onlineHooks = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  /**
+   * google.script.run with a time limit, so a lost connection never leaves
+   * "Saving..." on screen. A reply that arrives late still reaches ok.
+   */
+  function call(name, args, ok, fail) {
+    var settled = false;
+    function failed(err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      console.error(err);
+      fail(err);
+    }
+    var timer = setTimeout(function () { failed(new Error('No answer from the server.')); }, 45000);
+    var runner = google.script.run
+      .withSuccessHandler(function (res) { settled = true; clearTimeout(timer); ok(res); })
+      .withFailureHandler(failed);
+    runner[name].apply(runner, args);
+  }
+
+  function goStale() {
+    if (stale) return;
+    stale = true;
+    $('staleBanner').hidden = false;
+    staleHooks.forEach(function (f) { f(); });
+  }
+
+  function showOnline() { $('netBanner').hidden = navigator.onLine !== false; }
+  window.addEventListener('offline', showOnline);
+  window.addEventListener('online', function () {
+    showOnline();
+    onlineHooks.forEach(function (f) { f(); });
+  });
+  showOnline();
+
+  return {
+    session: session,
+    call: call,
+    goStale: goStale,
+    isStale: function () { return stale; },
+    onStale: function (f) { staleHooks.push(f); },
+    onOnline: function (f) { onlineHooks.push(f); },
+    /** True when stored names a save from another tab that this one has not seen. */
+    changed: function (stored, base) { return !!stored && stored.split(':')[0] !== session && stored !== base; }
+  };
+})();
+</script>

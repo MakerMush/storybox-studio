@@ -1,0 +1,169 @@
+<div class="wrap" id="teacher" hidden>
+  <div class="row">
+    <button type="button" class="btn" id="tBack" data-home>&larr; My Box</button>
+    <h1>Teacher view</h1>
+    <button type="button" class="btn" id="tRefresh" style="margin-left:auto">Refresh</button>
+  </div>
+  <p id="tMsg" role="status"></p>
+  <section class="card">
+    <h2>Cut queue</h2>
+    <p class="muted">Most flats ready first; ties go to whoever has waited longest.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Student</th><th>Saved</th><th>Download for LightBurn</th></tr></thead><tbody id="tQueue"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>Students</h2>
+    <div class="scroll"><table><thead><tr><th>Student</th><th>Last seen</th><th>Plan</th><th>Flats saved</th><th>Cut files</th><th>Open</th></tr></thead><tbody id="tRows"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>Settings</h2>
+    <p class="muted">After changing a box measurement, students with older cut files are flagged until they press Save again.</p>
+    <form id="tSettings" class="grid2" onsubmit="return false"></form>
+    <div class="row">
+      <button type="button" class="btn primary" id="tSave" disabled>Save settings</button>
+      <span id="tSetMsg" class="muted" role="status"></span>
+    </div>
+  </section>
+</div>
+<script>
+var Teacher = (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var busy = false, loaded = {};
+
+  function el(tag, text) {
+    var e = document.createElement(tag);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function link(text, url) {
+    var a = el('a', text);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
+  }
+  /** A table row; each cell is text or a list of nodes. */
+  function row(body, cells) {
+    var tr = body.insertRow();
+    cells.forEach(function (c) {
+      var td = tr.insertCell();
+      if (!Array.isArray(c)) { td.textContent = c; return; }
+      var box = el('div');
+      box.className = 'row';
+      c.forEach(function (n) { box.appendChild(n); });
+      td.appendChild(box);
+    });
+  }
+  function pill(text, kind) {
+    var s = el('span', text);
+    s.className = 'pill ' + kind;
+    return s;
+  }
+
+  function values() {
+    var out = {};
+    Array.prototype.forEach.call($('tSettings').querySelectorAll('input'), function (i) { out[i.name] = i.value; });
+    return out;
+  }
+  function changes() {
+    var now = values(), out = {};
+    Object.keys(now).forEach(function (k) { if (now[k] !== loaded[k]) out[k] = now[k]; });
+    return out;
+  }
+
+  function drawStudents(students) {
+    $('tQueue').textContent = '';
+    $('tRows').textContent = '';
+    var queue = students.filter(function (s) { return s.ready.length; }).sort(function (a, b) {
+      return b.ready.length - a.ready.length || a.at - b.at;
+    });
+    queue.forEach(function (s, i) {
+      var files = s.files.map(function (f) { return link(f.flat, f.download); });
+      if (s.outdated) files.push(pill('Old settings: ask them to open Flats and Save', 'bad'));
+      if (s.problem) files.push(pill(s.problem, 'bad'));
+      row($('tQueue'), [i + 1, s.name, s.savedAt, files]);
+    });
+    if (!queue.length) row($('tQueue'), ['', 'No cut files yet.', '', '']);
+
+    students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (s) {
+      var open = [];
+      if (s.folderUrl) open.push(link('Folder', s.folderUrl));
+      if (s.docUrl) open.push(link('Doc', s.docUrl));
+      s.files.forEach(function (f) { open.push(link(f.flat + ' SVG', f.url)); });
+      row($('tRows'), [s.name, s.lastSeen || 'Not yet', s.planPct + '%', s.saved.join(', ') || 'None', s.ready.join(', ') || 'None', open]);
+    });
+    if (!students.length) row($('tRows'), ['No students on the Roster yet.', '', '', '', '', '']);
+  }
+
+  function drawSettings(settings) {
+    $('tSettings').textContent = '';
+    loaded = {};
+    settings.forEach(function (s) {
+      var label = el('label'), head = el('span', s.key.replace(/_/g, ' ')), input = el('input');
+      head.className = 'lab';
+      input.className = 'field';
+      input.name = s.key;
+      input.value = loaded[s.key] = s.value;
+      label.appendChild(head);
+      label.appendChild(input);
+      if (s.note) {
+        var note = el('span', s.note);
+        note.className = 'muted';
+        label.appendChild(note);
+      }
+      $('tSettings').appendChild(label);
+    });
+    $('tSave').disabled = false;
+  }
+
+  function request(name, args, keepEdits, done, problem) {
+    if (busy) return;
+    busy = true;
+    $('tRefresh').disabled = true;
+    $('tSave').disabled = true;
+    function free() {
+      busy = false;
+      $('tRefresh').disabled = false;
+      $('tSave').disabled = !Object.keys(loaded).length;
+    }
+    Net.call(name, args, function (data) {
+      free();
+      $('tMsg').textContent = '';
+      drawStudents(data.students);
+      // A refresh must not wipe settings that are typed but not saved.
+      if (!keepEdits || !Object.keys(changes()).length) drawSettings(data.settings);
+      if (done) done();
+    }, function (err) {
+      free();
+      problem(err && err.message ? err.message : '');
+    });
+  }
+
+  function refresh() {
+    $('tMsg').textContent = 'Loading...';
+    request('getTeacher', [], true, null, function () {
+      $('tMsg').textContent = 'Could not load. Check the Wi-Fi, then press Refresh.';
+    });
+  }
+
+  function save() {
+    var edits = changes();
+    if (!Object.keys(edits).length) { $('tSetMsg').textContent = 'Nothing changed.'; return; }
+    $('tSetMsg').textContent = 'Saving...';
+    request('saveSettings', [edits], false, function () { $('tSetMsg').textContent = 'Settings saved ✓'; }, function (why) {
+      $('tSetMsg').textContent = 'Not saved. ' + why;
+    });
+  }
+
+  return {
+    wire: function () {
+      $('tRefresh').addEventListener('click', refresh);
+      $('tSave').addEventListener('click', save);
+    },
+    /** back is null for a teacher who has no box of their own. */
+    open: function (back) {
+      $('tBack').hidden = !back;
+      refresh();
+    }
+  };
+})();
+</script>

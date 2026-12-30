@@ -3,7 +3,7 @@ var CUE_FIELDS = ['trigger', 'light', 'sound', 'motion', 'duration'];
 
 function getBoot() {
   var student = findStudent_();
-  if (!student) return { ok: false, email: activeEmail_() };
+  if (!student) return { ok: false, email: activeEmail_(), teacher: isTeacher_() };
   var email = normEmail_(student.email);
   setCell_(TAB.ROSTER, student._row, 'last_seen', new Date());
   log_(email, 'sign-in');
@@ -12,6 +12,8 @@ function getBoot() {
   var plan = cleanPlan_(saved ? JSON.parse(saved.json) : {});
   return {
     ok: true,
+    teacher: isTeacher_(),
+    seq: saved ? String(saved.seq) : '',
     firstName: String(student.first_name),
     beat: setting_('today_beat'),
     plan: plan,
@@ -26,9 +28,11 @@ function getBoot() {
 
 /**
  * Saves the JSON. session + n order the saves from one open tab, so a slow old
- * save can never overwrite a newer one. docMode: '' | 'ifDirty' | 'force'.
+ * save can never overwrite a newer one. base is the save this tab loaded: if
+ * another tab has saved since, nothing is written and {conflict: true} returns.
+ * docMode: '' | 'ifDirty' | 'force'.
  */
-function savePlan(plan, session, n, docMode) {
+function savePlan(plan, session, n, docMode, base) {
   var student = requireStudent_();
   var email = normEmail_(student.email);
   var clean = cleanPlan_(plan);
@@ -42,7 +46,9 @@ function savePlan(plan, session, n, docMode) {
     var last = row ? String(row.seq).split(':') : [];
     var stale = last[0] === session && Number(last[1]) > n;
     var json = JSON.stringify(clean);
-    if (!stale && !(row && row.json === json)) {
+    var same = row && row.json === json;
+    if (!same && changedElsewhere_(row ? String(row.seq) : '', session, base)) return { conflict: true };
+    if (!stale && !same) {
       var values = [email, json, session + ':' + n, new Date(), true, row ? row.doc_updated_at : ''];
       if (row) sheet_(TAB.PLANS).getRange(row._row, 1, 1, values.length).setValues([values]);
       else sheet_(TAB.PLANS).appendRow(values);
@@ -108,6 +114,18 @@ function rebuildDoc_(email, force) {
   } finally {
     cache.remove(key);
   }
+}
+
+/** True when the stored save came from another tab, after this one loaded. */
+function changedElsewhere_(stored, session, base) {
+  return !!stored && stored.split(':')[0] !== session && stored !== String(base || '');
+}
+
+/** Lets a tab notice, when it comes back into view, that another one has saved. */
+function getVersions() {
+  var email = normEmail_(requireStudent_().email);
+  var row = planRow_(email);
+  return { plan: row ? String(row.seq) : '', flats: flatsMeta_(email).rev || '' };
 }
 
 function planRow_(email) {

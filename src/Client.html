@@ -1,7 +1,8 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var session = Math.random().toString(36).slice(2);
+  var planBase = '';  // the save this tab loaded
+  var booted = false;
   var n = 0;          // edit counter
   var savedN = 0;     // newest edit whose JSON is saved
   var docN = 0;       // newest edit that is in the Doc
@@ -58,6 +59,7 @@
   /** docMode: '' saves the JSON only; 'ifDirty' or 'force' also rebuilds the Doc. */
   function send(docMode) {
     clearTimeout(timer);
+    if (Net.isStale()) return;
     if (!docMode && (sending || savedN === n)) return;
     var mine = n;
     if (!docMode) sending = true;
@@ -69,9 +71,14 @@
       if (docMode === 'force') $('updateDoc').disabled = false;
     }
 
-    google.script.run
-      .withSuccessHandler(function (res) {
+    Net.call('savePlan', [readPlan(), Net.session, mine, docMode, planBase],
+      function (res) {
         finish();
+        if (res.conflict) {
+          status('Not saved: this tab is out of date.', '');
+          Net.goStale();
+          return;
+        }
         savedN = Math.max(savedN, mine);
         showPct(res.pct);
         if (savedN === n) status('Saved ✓', null);
@@ -84,14 +91,20 @@
           status(null, 'No Doc yet: tell Mush.');
         }
         if (savedN < n) schedule(300);
-      })
-      .withFailureHandler(function (err) {
+      },
+      function () {
         finish();
-        console.error(err);
         if (savedN < n) { status('Not saved yet. Retrying; keep this tab open.', null); schedule(5000); }
         if (docMode === 'force') status(null, 'Doc update failed. Try again.');
-      })
-      .savePlan(readPlan(), session, mine, docMode);
+      });
+  }
+
+  /** Catches a save made in another tab before this one is typed into. */
+  function checkVersions() {
+    if (Net.isStale()) return;
+    Net.call('getVersions', [], function (v) {
+      if (Net.changed(v.plan, planBase) || (FlatsUI.loaded() && Net.changed(v.flats, FlatsUI.base()))) Net.goStale();
+    }, function () {});
   }
 
   function schedule(ms) {
@@ -104,6 +117,13 @@
     status('Typing...', 'Doc has older changes');
     schedule(1500);
   }
+
+  function show(view) {
+    ['home', 'lights', 'teacher'].forEach(function (id) { $(id).hidden = id !== view; });
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() { show('home'); }
 
   function leaving() {
     if (docN < n) send('ifDirty');
@@ -124,12 +144,21 @@
   }
 
   function start(boot) {
+    if (booted) return;
+    booted = true;
     $('loading').hidden = true;
+    $('retry').hidden = true;
+    if (!boot.ok && boot.teacher) {
+      Teacher.open(null);
+      show('teacher');
+      return;
+    }
     if (!boot.ok) {
       $('gateEmail').textContent = boot.email ? 'Signed in as ' + boot.email : 'Sign in with your school Google account.';
       $('gate').hidden = false;
       return;
     }
+    planBase = boot.seq;
     buildRows();
     eachInput(function (el) { var s = slot(boot.plan, el); el.value = s[0][s[1]]; });
     $('hello').textContent = 'Hi, ' + boot.firstName + '!';
@@ -139,8 +168,17 @@
     FlatsUI.onSaved = function (res) { showFlats(res.saved.join(', '), res.ready.join(', ')); };
     $('openFlats').addEventListener('click', function () {
       $('home').hidden = true;
-      FlatsUI.open(function () { $('home').hidden = false; window.scrollTo(0, 0); });
+      FlatsUI.open(goHome);
     });
+    $('openLights').addEventListener('click', function () { show('lights'); });
+    $('openTeacher').hidden = !boot.teacher;
+    $('openTeacher').addEventListener('click', function () { show('teacher'); Teacher.open(goHome); });
+    Net.onStale(function () {
+      clearTimeout(timer);
+      eachInput(function (el) { el.readOnly = true; });
+      $('updateDoc').disabled = true;
+    });
+    Net.onOnline(function () { send(''); });
     [['folderLink', boot.folderUrl], ['docLink', boot.docUrl]].forEach(function (p) {
       $(p[0]).hidden = !p[1];
       if (p[1]) $(p[0]).href = p[1];
@@ -151,19 +189,29 @@
 
     $('form').addEventListener('input', edited);
     $('updateDoc').addEventListener('click', function () { send('force'); });
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leaving(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') leaving();
+      else checkVersions();
+    });
     window.addEventListener('pagehide', leaving);
     window.addEventListener('beforeunload', function (e) {
       if (savedN < n) { e.preventDefault(); e.returnValue = ''; }
     });
   }
 
-  google.script.run
-    .withSuccessHandler(start)
-    .withFailureHandler(function (err) {
-      console.error(err);
-      $('loading').textContent = 'Storybox could not load. Refresh the page; if it still fails, tell Mush.';
-    })
-    .getBoot();
+  function load() {
+    $('retry').hidden = true;
+    $('loading').textContent = 'Opening your box...';
+    Net.call('getBoot', [], start, function () {
+      $('loading').textContent = 'Storybox could not load. Check the Wi-Fi, then try again. Still stuck? Tell Mush.';
+      $('retry').hidden = false;
+    });
+  }
+
+  Teacher.wire();
+  Lights.wire();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-home]'), function (b) { b.addEventListener('click', goHome); });
+  $('retry').addEventListener('click', load);
+  load();
 })();
 </script>

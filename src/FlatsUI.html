@@ -17,7 +17,7 @@ var FlatsUI = (function () {
   var cfg = null;
   var doc = null;               // {v, flats: [{cov, parts}], nid}
   var cur = 0, sels = [], hist = [], fut = [], vis = [true, true, true], solo = -1;
-  var savedJson = '', everSaved = false, saving = false, goHome = null, clipboard = null, drag = null, ghost = null, marq = null, guides = [];
+  var savedJson = '', everSaved = false, saving = false, saves = 0, base = '', stamp = '', retry = false, goHome = null, clipboard = null, drag = null, ghost = null, marq = null, guides = [];
   var cache = [null, null, null];
   var trace = null, traceRes = null, traceInv = false;
 
@@ -658,7 +658,7 @@ var FlatsUI = (function () {
   function message(t) { $('fMsg').textContent = t; }
 
   function save() {
-    if (saving) return;
+    if (saving || !doc || Net.isStale()) return;
     var svgs = {}, ready = [], broken = [];
     G.NAMES.forEach(function (name, i) {
       var res = analyze(i);
@@ -668,26 +668,44 @@ var FlatsUI = (function () {
     });
     var sent = JSON.stringify(doc.flats);
     saving = true;
+    retry = false;
     $('fSave').disabled = true;
     message('Saving...');
-    google.script.run
-      .withSuccessHandler(function (res) {
-        saving = false;
-        $('fSave').disabled = false;
+    function finish() {
+      saving = false;
+      $('fSave').disabled = Net.isStale();
+    }
+    Net.call('saveFlats', [snapshot(), svgs, Net.session, ++saves, base, stamp],
+      function (res) {
+        finish();
+        if (res.conflict) {
+          message('Not saved: this tab is out of date.');
+          Net.goStale();
+          return;
+        }
+        if (res.superseded) return;
+        if (res.settings) {
+          cfg = G.config(res.settings);
+          stamp = res.stamp;
+          cache = [null, null, null];
+          render();
+          message('Not saved yet: the box settings changed. Check your flats, then press Save again.');
+          return;
+        }
+        base = res.rev;
+        retry = false;
         savedJson = sent;
         everSaved = true;
         message('Saved to your folder. ' + (ready.length ? 'Cut files ready: ' + ready.join(', ') + '.' : 'No cut files yet.') +
           (broken.length ? ' Fix the red checks on ' + broken.join(', ') + ' to get a cut file.' : ''));
         drawPanels();
         if (FlatsUI.onSaved) FlatsUI.onSaved(res);
-      })
-      .withFailureHandler(function (err) {
-        saving = false;
-        $('fSave').disabled = false;
-        console.error(err);
-        message('Not saved. Keep this tab open and try again. ' + (err && err.message ? err.message : ''));
-      })
-      .saveFlats(snapshot(), svgs);
+      },
+      function () {
+        finish();
+        retry = true;
+        message('Not saved yet. Keep this tab open; press Save again when the Wi-Fi is back.');
+      });
   }
 
   function download() {
@@ -743,8 +761,13 @@ var FlatsUI = (function () {
     doc = saved && saved.flats ? saved : { v: 1, nid: 0, flats: [0, 1, 2].map(function () { return { cov: [true, true, true], parts: [] }; }) };
     savedJson = JSON.stringify(doc.flats);
     everSaved = !!saved;
+    stamp = data.stamp;
+    base = data.rev;
     buildTiles();
     wire();
+    Net.onStale(function () { $('fSave').disabled = true; });
+    Net.onOnline(function () { if (retry) save(); });
+    $('fSave').disabled = Net.isStale();
     message('');
     $('fCols').hidden = false;
     render();
@@ -758,16 +781,14 @@ var FlatsUI = (function () {
     if (doc || loading) return;
     loading = true;
     message('Opening your flats...');
-    google.script.run
-      .withSuccessHandler(function (data) { loading = false; start(data); })
-      .withFailureHandler(function (err) {
+    Net.call('getFlats', [],
+      function (data) { loading = false; if (!doc) start(data); },
+      function () {
         loading = false;
-        console.error(err);
-        message('Your flats could not load. Go back to My Box and try again; if it still fails, tell Mush.');
-      })
-      .getFlats();
+        message('Your flats could not load. Check the Wi-Fi, go back to My Box and try again. Still stuck? Tell Mush.');
+      });
   }
 
-  return { open: open, onSaved: null };
+  return { open: open, onSaved: null, loaded: function () { return !!doc; }, base: function () { return base; } };
 })();
 </script>

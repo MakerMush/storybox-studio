@@ -1,0 +1,60 @@
+<div class="wrap" id="lights" hidden>
+  <div class="row">
+    <button type="button" class="btn" data-home>&larr; My Box</button>
+    <h1>Lights prompt card</h1>
+  </div>
+  <section class="card">
+    <h2>Get your lights talking.</h2>
+    <p>Your strip is plugged into the micro:bit on <b>P1</b>. Your button is on <b>P12</b>. Your servo is on <b>P2</b>.</p>
+    <p>Paste this into Gemini or Flint, then fill in the brackets:</p>
+    <p class="quote" id="lightPrompt">I'm using a BBC micro:bit V2 with MakeCode and the neopixel extension. I have a strip of [30] WS2812B LEDs on pin P1, a servo on P2, and a button on P12. When the button is pressed I want: [cue 1: what the lights do, colors, how long], then [cue 2], then [cue 3]. When it's done, go back to [idle look]. Give me MakeCode JavaScript I can paste into the JavaScript tab, and explain each part in one sentence.</p>
+    <div class="row">
+      <button type="button" class="btn primary" data-copy="lightPrompt">Copy the prompt</button>
+      <span class="muted" role="status"></span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>If it doesn't work</h2>
+    <p>Tell the AI exactly what happened ("the lights stay off," "only the first LED turns on," "the servo jitters"). That's debugging, and it's the real skill.</p>
+    <p class="quote" id="lightDebug">It didn't work. What I did: [what you tried]. What I expected: [what should happen]. What happened instead: [exactly what you saw]. Help me find the problem, then give me the fixed code.</p>
+    <div class="row">
+      <button type="button" class="btn" data-copy="lightDebug">Copy a bug report</button>
+      <span class="muted" role="status"></span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Pop the hood</h2>
+    <p>Switch to Blocks and find the part that sets the color. What number would you change to make it warmer?</p>
+  </section>
+</div>
+<script>
+var Lights = (function () {
+  function copy(button) {
+    var source = document.getElementById(button.dataset.copy);
+    var note = button.parentNode.querySelector('[role=status]');
+    var text = source.textContent;
+    function done() { note.textContent = 'Copied ✓'; }
+    // The Apps Script frame can block the clipboard API, so fall back to the old way.
+    function fallback() {
+      var range = document.createRange();
+      range.selectNodeContents(source);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { console.error(e); }
+      if (ok) { sel.removeAllRanges(); done(); }
+      else note.textContent = 'Text selected: press Ctrl+C to copy.';
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  return {
+    wire: function () {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+        b.addEventListener('click', function () { copy(b); });
+      });
+    }
+  };
+})();
+</script>
